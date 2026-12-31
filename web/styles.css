@@ -287,8 +287,8 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .tx-head { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--dim); font-family: var(--mono); flex-wrap: wrap; }
 .tx-kind { color: var(--warn); font-weight: 700; }
 .tx.audit .tx-kind { color: #c9beff; }
-.tx-call { font-family: var(--mono); font-size: 11px; color: #c7d0ea; word-break: break-all; line-height: 1.55; }
-.tx-ev { font-family: var(--mono); font-size: 10.5px; color: var(--ok); word-break: break-all; line-height: 1.55; }
+.tx-call { font-family: var(--mono); font-size: 11px; color: #c7d0ea; overflow-wrap: anywhere; line-height: 1.55; }
+.tx-ev { font-family: var(--mono); font-size: 10.5px; color: var(--ok); overflow-wrap: anywhere; line-height: 1.55; }
 .tx-ev .ev-name { color: #8ff0c6; font-weight: 700; }
 .tx-ev .ev-hl { color: var(--warn); }
 .tx-note { font-size: 10.5px; color: var(--dim); font-family: var(--sans); }
