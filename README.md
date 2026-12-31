@@ -3,15 +3,16 @@
 **BNB Chain Privacy Hackathon · Zama — Confidential Onchain Finance track**
 BNB Smart Chain testnet (chain id 97) · Zama FHEVM 0.14.9 · ERC-7984 `cUSDCMock` · Foundry
 Public repo: <https://github.com/xuy227606-star/agentcap>
-Simulation preview (GitHub Pages, **local simulation — not connected to a deployed contract**): <https://xuy227606-star.github.io/agentcap/>
-Status: **MVP — local Foundry tests 8/8 PASS (re-verified 2026-12-31) · deployed to BSC testnet 2026-12-31 (`AgentCap 0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0`) · web preview still local simulation (no live on-chain demo yet) · not yet submitted.** Deadline: 2027-01-16 07:59 CST (2027-01-15 23:59 UTC).
+Live web demo (GitHub Pages): <https://xuy227606-star.github.io/agentcap/> — read-only live BSC testnet state, Connect Wallet + live encrypted transactions (Zama relayer, `@zama-fhe/sdk 3.9.2`), plus a clearly-labelled 3-panel simulation mode.
+Status: **MVP — local Foundry tests 8/8 PASS (re-verified 2026-12-31) · deployed to BSC testnet 2026-12-31 (`AgentCap 0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0`) · full live on-chain rehearsal completed 2026-12-31 (10 tx: mint → approve → wrap → setOperator → setBudget $500 → pay $200 ✓ → pay $250 ✓ → pay $100 clamped to $0 → publishAudit → anyone public-decrypts $50) · live web demo wired and verified in a real browser · not yet submitted.** Deadline: 2027-01-16 07:59 CST (2027-01-15 23:59 UTC).
 
 | Deliverable | Status |
 |---|---|
 | Smart contract + Foundry tests | ✅ `src/AgentCap.sol`, `forge test` 8/8 PASS |
-| Public codebase (this repo) | ✅ pushed 2026-12-31 |
+| Public codebase (this repo) | ✅ pushed 2026-12-31 (live demo wiring commit `8e3e43b`) |
 | BSC testnet (chain 97) deployment | ✅ deployed 2026-12-31 07:29:54 UTC — [`AgentCap 0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0`](https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0) · [deploy tx `0x96ac018b…bbdf1`](https://testnet.bscscan.com/tx/0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1) (block 151645178) |
-| Live web demo on the deployed contract | ❌ `web/` is a clearly-labelled **local simulation**; the real relayer path in `web/fhevm.js` is a stub |
+| Live on-chain rehearsal (ERC-7984 wrap + `setOperator` + `setBudget` + 3 × `pay` + `publishAudit` + decrypts) | ✅ 2026-12-31, 10 real tx — see [Live on-chain rehearsal](#live-on-chain-rehearsal-2026-12-31) and [`evidence/live-e2e-bsc-testnet.json`](evidence/live-e2e-bsc-testnet.json) |
+| Live web demo on the deployed contract | ✅ GitHub Pages — read-only live chain state + Connect Wallet (chain 97) + live `mint / approve / wrap / setOperator / setBudget / pay / publishAudit` and user-decrypt buttons via the Zama relayer; the 3-panel demo remains as a labelled simulation mode |
 | 3-minute video pitch | ❌ not recorded |
 | X thread / article introducing the project | ❌ not posted |
 | HackQuest submission | ❌ not submitted |
@@ -63,7 +64,7 @@ Components:
 - **`AgentCap.sol`** (215 lines, no proxy, immutable `token` / `owner`) — holds one encrypted budget slot per agent address and runs the cap check in FHE.
 - **`IConfidentialERC20`** — minimal ERC-7984 surface (`confidentialTransfer`, `confidentialTransferFrom`, `setOperator`); transfers clamp at the available balance and return the amount actually moved, which is why the contract credits `moved` rather than the requested input.
 - **`MockCUSDCTest`** — TEST-ONLY ERC-7984-like token with cleartext accounting for the in-memory Foundry FHEVM stack.
-- **`web/`** — 3-panel interactive demo (Owner / Agent / Chain Watcher). Today it runs a local simulation engine that mirrors the contract's arithmetic and ACL rules; `fhevm.js` holds the separated real relayer wiring (encrypt, `setBudget`, `pay`, EIP-712 user-decrypt, public decrypt) for chain 97.
+- **`web/`** — two modes. **Live panel** (`live.js` + `fhevm.js` + `vendor/agentcap-sdk.bundle.js`): reads the deployed contract and drives real encrypted transactions through the Zama relayer with the visitor's wallet. **Simulation mode** (`app.js`): 3-panel interactive demo (Owner / Agent / Chain Watcher) that mirrors the contract's arithmetic and ACL rules locally, no wallet needed.
 - **FHEVM ACL / KMS / Relayer** — Zama's network. Handles are public, plaintext is not; decryption is gated by on-chain ACL grants (`FHE.allow`, `FHE.allowThis`) or explicit `makePubliclyDecryptable`.
 
 ## Threat model
@@ -97,12 +98,17 @@ agentcap/
 │  └─ mocks/MockCUSDCTest.sol      # TEST-ONLY ERC-7984-like token for Foundry tests
 ├─ test/AgentCap.t.sol             # 8 Foundry tests (all passing)
 ├─ script/Deploy.s.sol             # BSC testnet (97) deploy script — executed 2026-12-31
+├─ script/live-e2e.mjs              # live rehearsal runner (wrap → setOperator → setBudget → 3 pays → audit → decrypts)
+├─ evidence/live-e2e-bsc-testnet.json  # secret-free record of the 2026-12-31 on-chain rehearsal
 ├─ LICENSE                         # MIT
 ├─ web/
-│  ├─ index.html                   # 3-panel demo (Owner / Agent / Chain Watcher)
-│  ├─ app.js                       # local simulation engine + UI wiring
+│  ├─ index.html                   # simulation 3-panel + live BSC testnet panel
+│  ├─ app.js                       # simulation engine + UI wiring (simulation mode)
+│  ├─ live.js                      # live panel controller (read state, connect wallet, live tx, evidence table)
+│  ├─ fhevm.js                     # live Zama relayer wiring (@zama-fhe/sdk 3.9.2): encrypt, tx helpers, decrypt
+│  ├─ evidence.json                # rehearsal txs + decrypt results shown on the page
 │  ├─ styles.css
-│  └─ fhevm.js                     # real Zama FHEVM Relayer SDK wiring stub (chain 97)
+│  └─ vendor/                      # agentcap-sdk.bundle.js (@zama-fhe/sdk 3.9.2 + viem 2.41.2) + build notes
 ├─ dependencies/                   # vendored FHEVM 0.14.9 + @fhevm/forge 0.14.1 + encrypted-types (committed so clone → forge test works without soldeer fetch)
 ├─ lib/forge-std/                   # vendored
 ├─ foundry.toml · remappings.txt · foundry.lock · soldeer.lock
@@ -173,27 +179,39 @@ What the tests prove:
 - **Selective disclosure**: `publishAudit` rejects non-owners, makes remaining publicly decryptable (public decrypt = 50), rejects re-publishing the same snapshot, and a later payment creates a new private handle while the old snapshot stays public forever.
 - **Uniform events**: approved and clamped attempts emit `PaymentAttempt` with 4 topics and zero data (no amount, no ok flag).
 
-### Frontend demo (local simulation)
+## Web demo — live BSC testnet panel + simulation mode
 
 ```bash
-# simply open web/index.html in a browser, or:
+# open the deployed page, or serve web/ locally:
 python3 -m http.server 8080 --directory web   # → http://localhost:8080
 ```
 
-The page is clearly labelled **`Local Simulation · Testnet Deployment Pending`**. It is an interactive 3-panel demo (Owner / Agent / Chain Watcher) with the 30-second judge path:
+Live page: <https://xuy227606-star.github.io/agentcap/>. It has two clearly separated modes:
+
+**1. Live BSC testnet panel** (`web/live.js` + `web/fhevm.js` + `web/vendor/agentcap-sdk.bundle.js`)
+
+- **Read-only live chain state (no wallet)** — plain `eth_call` against the deployed contract: `owner()`, `token()`, `paymentCount()` (3), `isFunded(agent)` (true), `isAudited(agent)` (true), `budgetOf` / `spentOf` / `remainingOf` / `paymentOkOf(id)` handles, payment list, `cUSDCMock.isOperator(owner, AgentCap)` (true).
+- **Connect Wallet (BSC testnet, chain 97)** — EIP-1193 wallet (`wallet_switchEthereumChain`, `wallet_addEthereumChain` fallback). Role is detected on-chain: the AgentCap `owner` wallet (`0x533C…14DC`) gets the owner buttons; a funded agent wallet gets the agent buttons; every other wallet is a read-only viewer.
+- **Owner live buttons** — `USDCMock.mint(me, 1000)` → `approve(cUSDCMock, 1000)` → `cUSDCMock.wrap(me, 1000)` → `cUSDCMock.setOperator(AgentCap, +30d)` → `setBudget(targetAgent, encrypted $500)` → owner user-decrypt (budget / spent / remaining) → `publishAudit(targetAgent)` (labelled irreversible).
+- **Agent live buttons** — encrypted `pay(vendorA, $200)`, `pay(vendorB, $250)`, `pay(vendorC, $100)`, agent user-decrypt of `paymentOkOf` flags; plus "anyone" public-decrypt of `remainingOf` after `publishAudit`.
+- **Zama relayer wiring** — `@zama-fhe/sdk 3.9.2` (bundled with viem 2.41.2 in `web/vendor/agentcap-sdk.bundle.js`, built per `web/vendor/README.md`, lazy-loaded on first live action). Amounts are encrypted as `euint64` (6-dec `cUSDCMock` base units; $500 = `500000000n`). Encrypt runs on the main thread (`web({ offloadEncrypt: false })`) because GitHub Pages cannot send COOP/COEP headers for multi-threaded TFHE; writes use legacy gas 0.1 gwei (BSC testnet rejects the 1-wei EIP-1559 tip).
+- **Recorded rehearsal table** — reads `web/evidence.json` (10 real tx with BscScan links + decrypt results).
+
+**2. Simulation mode** — the original 3-panel interactive demo (Owner / Agent / Chain Watcher, no wallet, no network). It mirrors the same contract arithmetic and ACL rules and carries the 30-second judge path:
 
 **Set $500 Encrypted Budget → Pay $200 → Pay $250 → Pay $100 (Clamped to $0) → Owner Decrypt Remaining = $50 → Watcher sees only handles**
 
 - Owner panel: set encrypted budget, decrypt budget/spent/remaining, optional irreversible `Publish Audit`.
 - Agent panel: encrypted pays; agent sees only its own `paymentOkOf` result (approved vs clamped) and never sees budget/remaining.
 - Chain Watcher panel: raw tx calldata + events as addresses and 32-byte handles only — a test asserts the watcher feed contains no `$` amounts and no `ok=` flags.
-- `web/fhevm.js` holds the separated real Zama FHEVM Relayer SDK wiring for BSC testnet (chain 97, `cUSDCMock 0xbD875FBC6048461f703691793049Da082CeF9e78`, `https://relayer.testnet.zama.org`): `createInstance`, `createEncryptedInput(...).add64(...).encrypt()`, `setBudget`/`pay`, EIP-712 `userDecrypt`, `publicDecrypt`. It is a stub until testnet deployment and is not called by the simulation.
 
-Verification performed on the web files (no browser was opened for this build):
-- `esprima` syntax check passed for `app.js` and `fhevm.js`.
-- QuickJS headless run of the simulation engine (`AgentCapSimEngine.runCanonicalPath()`): 200 ok → 250 ok → 100 clamped to 0 → owner decrypt `{budget:500, spent:450, remaining:50}` → watcher tx JSON leaks no plaintext amount.
-- QuickJS fake-DOM harness drove every UI handler (boot, out-of-order guard, steps 1–6, decrypt, publishAudit, watcher ACL denied→public, wiring stub check, reset) — all passed.
-- Real-browser rendering/click-through is still to be done after review.
+Verification performed on the live page (real Chrome against GitHub Pages, 2026-12-31 15:45 CST):
+- Live state read from chain at block 151647264: `paymentCount() = 3`, `isFunded(agent) = true`, `isAudited(agent) = true`, handles match the rehearsal record; evidence table loaded 10/10 tx rows.
+- "Check live wiring status" reports `Live · BSC Testnet (chain 97) · SDK loaded`.
+- "Connect Wallet" with no EIP-1193 provider logs a clean error (`No EIP-1193 wallet (window.ethereum) found`); role detection / button gating was exercised against a mock provider in Node/headless tests.
+- Simulation mode: steps 1–6 all completed (500 → 200 ok → 250 ok → 100 clamped to $0 → owner decrypt $500/$450/$50 → watcher `ACL denied`).
+- Screenshots: `bounties/bnb-privacy/agentcap-pages-live-2026-12-31.png`, `agentcap-pages-live-top-2026-12-31.png`.
+- The browser SDK bundle was also exercised in Node (same `web()` transport + `@fhevm/sdk` wasm): `encrypt` returned a handle + 230-byte input proof from the live relayer.
 
 ## 30-second judge path (what you will see)
 
@@ -215,14 +233,41 @@ Optional: **Publish Audit (irreversible)** makes remaining $50 publicly decrypta
 | 3 | **Irreversible ACL** — FHEVM `FHE.allow` / `FHE.makePubliclyDecryptable` cannot be revoked | `publishAudit` is owner-initiated and reveals only the current `remaining` snapshot; later payments create a new private handle. A fresh agent slot gives a fresh period. UI labels the button "irreversible". |
 | 4 | **One-time budget per agent slot** — `setBudget` reverts after the first call; no in-place change/top-up in this MVP | Deliberate MVP scope: slot is immutable once funded. Use a new agent address per period. Optional `topUp` (`FHE.add(budget, moved)`) is scoped as a next step. |
 | 5 | **Unaudited testnet MVP** — no audit, local mock token for tests, testnet only, zero real money | Small single-contract surface (no proxy, immutable `token`/`owner`), 8 Foundry tests covering core flow, ACL, access control, boundary, audit and event uniformity. Do not use with real funds before audit. |
-| 6 | **Frontend is currently local simulation** — until testnet deployment (D5), wallet encryption/user-decrypt is not live | Clear `Local Simulation · Testnet Deployment Pending` label; real Relayer SDK wiring isolated in `web/fhevm.js` for chain 97 / `cUSDCMock` / `https://relayer.testnet.zama.org` and ready to enable post-deployment. |
+| 6 | **Live demo needs an authorized wallet for writes** — read-only live state works for anyone, but `setBudget` / `publishAudit` only work for the Team's owner wallet and `pay` only for a funded agent wallet | Judges can read the live chain state and replay the recorded txs (BscScan) without a wallet; the 3-panel simulation mode stays available for a no-wallet walkthrough. Anyone can repeat the full flow permissionlessly with their own AgentCap deployment + freshly minted testnet cUSDCMock (wrap flow is proven, see rehearsal). |
 
-### Further caveats (testnet deployment done 2026-12-31 — live demo flow still unexercised)
+### Live rehearsal notes (2026-12-31 — wrap/setOperator + 3-pay flow exercised on chain)
 
-- `setBudget` needs the owner to hold `cUSDCMock`: mint `USDCMock` → approve wrappers registry → wrap to `cUSDCMock` → `cUSDCMock.setOperator(agentCap, until)`. That wrap flow has **not** been exercised on testnet yet.
-- The contract is deployed (`0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0`, owner `0x533C87207f83926afe136eE3464C2a63f87d14DC`), but **no on-chain call has been made yet** — `web/fhevm.js` real path (`createInstance` / `userDecrypt`) is still unverified against the live relayer, and the deployed contract's `paymentCount` is 0.
-- Testnet config table: see `web/index.html` / `web/fhevm.js` (`chain 97`, `gatewayChainId 10901`, ACL `0x9Adac…ac36`, KMS `0x1F7C…cdcB`, InputVerifier `0xDd37…c424`, `cUSDCMock 0xbD87…9e78`, `USDCMock 0xF468…24DC`, registry `0x84c5…Db43`).
-- HackQuest submission requires repo + live app + X post + video pitch; none of those have been published/submitted. HackQuest ToS mentions possible KYC/sanctions screening on prize distribution; Zama prize is paid in cUSDT.
+- Wrap flow is now proven on BSC testnet: `USDCMock.mint(owner, 1000)` → `approve(cUSDCMock, 1000)` → `cUSDCMock.wrap(owner, 1000)` → `cUSDCMock.setOperator(AgentCap, until)`. The deployed `cUSDCMock` proxy is a transparent-style proxy at `0xbD87…9e78` (implementation `0xc220…6795`) exposing `wrap(address,uint256)`, `setOperator(address,uint48)`, `isOperator(address,address)`, `confidentialBalanceOf(address)`, `confidentialTransfer(address,bytes32,bytes)`, `confidentialTransferFrom(address,address,bytes32,bytes)`.
+- The 10 rehearsal txs and decrypt results are in [`evidence/live-e2e-bsc-testnet.json`](evidence/live-e2e-bsc-testnet.json) (secret-free). Reproduce with `script/live-e2e.mjs` (keys via env vars only; notes at the top of the file).
+- `cUSDCMock` uses 6 decimals; the encrypted amounts in the rehearsal are `500/200/250/100 × 10^6`.
+- Testnet config: chain 97, gatewayChainId 10901, ACL `0x9Adac…ac36`, KMS `0x1F7C…cdcB`, InputVerifier `0xDd37…c424`, `cUSDCMock 0xbD87…9e78`, `USDCMock 0xF468…24DC`, registry `0x84c5…Db43` (matches `@zama-fhe/sdk` `bscTestnet` preset).
+- HackQuest submission requires repo + live app + X post + video pitch; the repo and live app are ready, the X post, video pitch and HackQuest form are not yet done. HackQuest ToS mentions possible KYC/sanctions screening on prize distribution; Zama prize is paid in cUSDT.
+
+## Live on-chain rehearsal (2026-12-31)
+
+Network: BSC testnet (chain 97) · contract [`0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0`](https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0) · owner `0x533C87207f83926afe136eE3464C2a63f87d14DC` · agent `0x39918bd14eCCC13ABcfEbbfc43BC67F2b2fd5c6c` (fresh testnet key, funded with 0.01 tBNB for gas; private keys never left the vault). All tx used legacy gas 0.1 gwei and succeeded.
+
+| Step | Function | Tx | Block · gas |
+|---|---|---|---|
+| 1 | `USDCMock.mint(owner, 1000)` | [`0xdd5cf7d4…fe02c838`](https://testnet.bscscan.com/tx/0xdd5cf7d4e7888b1b381a0e36bfef62adb3a67e9498ec45ebd777e531fe02c838) | 151645822 · 52,575 |
+| 2 | `USDCMock.approve(cUSDCMock, 1000)` | [`0x36215e82…8e936326`](https://testnet.bscscan.com/tx/0x36215e823ac463ab55df0278ad864c47d7e551bf55d3be11f5410fec8e936326) | 151645832 · 46,892 |
+| 3 | `cUSDCMock.wrap(owner, 1000)` | [`0x97eb5c1d…98900550`](https://testnet.bscscan.com/tx/0x97eb5c1d8974a0c4a46ee519ade0d8d5f44f5ae78b58fb2778e6e47898900550) | 151645842 · 374,961 |
+| 4 | `cUSDCMock.setOperator(AgentCap, +30d)` | [`0x8a634255…cb73f648`](https://testnet.bscscan.com/tx/0x8a634255cba3caccff5ca7f5b258aaf6f79c73bfb63c4d4e2bc6fc54cb73f648) | 151645852 · 51,210 |
+| 5 | `0.01 tBNB → agent` (gas) | [`0x4a77ebd7…80b4d599`](https://testnet.bscscan.com/tx/0x4a77ebd75d9d3b579657178a6316922c29b3bdf2e7050a4e26186f6180b4d599) | 151645863 · 21,000 |
+| 6 | `AgentCap.setBudget(agent, enc $500)` | [`0x068c507f…db0107a2`](https://testnet.bscscan.com/tx/0x068c507ff501f455ea9072f8c277911be671a731d496f197bb9565a6db0107a2) | 151646037 · 785,329 |
+| 7 | `AgentCap.pay(vendorA, enc $200)` → ok | [`0x74db7859…bf059f08`](https://testnet.bscscan.com/tx/0x74db785959e2e59fb1df0cd39f76dc74da954d19bf5748538aba1e25bf059f08) | 151646082 · 1,003,809 |
+| 8 | `AgentCap.pay(vendorB, enc $250)` → ok | [`0x74a48ae5…c24dc8b9`](https://testnet.bscscan.com/tx/0x74a48ae51cc40d63968e569468ddf04d08ec1f678ed2fb3efbabdaedc24dc8b9) | 151646114 · 986,673 |
+| 9 | `AgentCap.pay(vendorC, enc $100)` → clamped to $0 | [`0x13173649…987e83e3`](https://testnet.bscscan.com/tx/0x1317364947cd6a62b07dcbc56fa06ff7428f5c27e55c9bf414156959987e83e3) | 151646148 · 986,733 |
+| 10 | `AgentCap.publishAudit(agent)` | [`0x5521be40…b677fe9c`](https://testnet.bscscan.com/tx/0x5521be40212efac596b3ba2a9c931fe0e62c6037889a2cd70446664ab677fe9c) | 151646497 · 84,523 |
+
+Vendors: A `0x0EAc32805896195696AE41280B04C49f835AdD3B`, B `0x970aC38f5b84e1144d4f9Ce2bdB074a182a651Ed`, C `0x3e2A12FD2EdF39A25bA0f29516e35147e9c8C9C3`.
+
+Decrypts (relayer user-decrypt / public decrypt):
+- **Owner** → budget `$500` · spent `$450` · remaining `$50` · `paymentOkOf` = `[true, true, false]`.
+- **Agent** → `paymentOkOf` = `[true, true, false]`; agent decrypt of `remainingOf` → `NotEntitledError` (no ACL grant).
+- **Stranger** (fresh random address) → decrypt `remainingOf` → `NotEntitledError`.
+- **Before audit** → public decrypt of `remainingOf` → `DecryptionFailedError`; **after `publishAudit`** → anyone public-decrypts `remainingOf` = `$50` (`50,000,000` base units).
+- **Uniform events** — all three `pay` txs emit `PaymentAttempt(paymentId, agent, vendor)` with 4 topics and `data = 0x`, identical for the approved and the clamped attempt (on-chain reads `paymentCount() = 3`).
 
 ## Deploy to BSC testnet (executed 2026-12-31)
 
@@ -247,12 +292,12 @@ forge script script/Deploy.s.sol \
   --broadcast --legacy --gas-price 100000000
 ```
 
-The script asserts chain id 97 and deploys `new AgentCap(cUSDCMock, owner)` with the official testnet `cUSDCMock`. The deployment transaction has been mined; the wrap + `setOperator` + 3-pay flow on-chain is the remaining step.
+The script asserts chain id 97 and deploys `new AgentCap(cUSDCMock, owner)` with the official testnet `cUSDCMock`. The on-chain rehearsal (wrap → `setOperator` → `setBudget` → 3 × `pay` → `publishAudit` → decrypts) was executed afterwards on 2026-12-31 — see [Live on-chain rehearsal](#live-on-chain-rehearsal-2026-12-31).
 
 ## Next steps (post-MVP)
 
-1. ~~BSC testnet deployment~~ ✅ done 2026-12-31 — remaining on-chain work: wrap `USDCMock → cUSDCMock`, `setOperator(AgentCap, until)`, then run the 3-pay demo and capture tx hashes.
-2. Deploy a live web demo against the deployed address: enable the real relayer wiring in `web/fhevm.js` (bundle `@zama-fhe/relayer-sdk` + ethers v6) and verify `encrypt` + `userDecrypt` against chain 97; host it (static site).
+1. ~~BSC testnet deployment~~ ✅ done 2026-12-31; ~~wrap `USDCMock → cUSDCMock`, `setOperator(AgentCap, until)`, 3-pay demo with tx hashes~~ ✅ done 2026-12-31 (10 tx, see rehearsal section).
+2. ~~Live web demo against the deployed address~~ ✅ done — `web/` wired to the Zama relayer with `@zama-fhe/sdk 3.9.2`, served from GitHub Pages.
 3. Optional `topUp(agent, encAmount, proof)` with `FHE.add(budget, moved)`.
 4. Multi-token budgets per agent slot.
 5. Record the 3-minute video pitch, publish the X thread/article, then submit on HackQuest (codebase + app website + X post + video pitch). **None of these are done yet.**
