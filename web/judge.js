@@ -145,12 +145,12 @@
         row(body, "AgentCapV2 code", (code.length > 2 ? "present ✓ (" + ((code.length - 2) / 2).toLocaleString() + " bytes)" : "missing ✗"));
         row(body, "AgentCapV2", short(V2) + " · verified source (BscScan + Sourcify Exact Match)");
         row(body, "owner()", short(ownerRaw) + " · token() " + short(tokenRaw));
-        row(body, "paymentCount()", String(paymentCount) + " attempts (3 succeeded: 2 approved + 1 clamped; 1 allowlist revert consumed no id)");
+        row(body, "paymentCount()", String(paymentCount) + " attempts — epoch 1 rehearsal ids 1–3 (2 approved + 1 clamped) + epoch 2 gas sample ids 4–44 (22 approved + 20 clamped); 1 allowlist revert consumed no id");
         row(body, "agent", short(AGENT) + " (rehearsal agent)");
-        row(body, "statusOf(agent)", String(statusCode) + " · " + (STATUS[statusCode] || "Unknown") + (statusCode === 2 ? " — epoch closed by withdrawRemaining in the rehearsal (expected)" : ""), statusCode === 2 ? "" : "pill-warn");
-        row(body, "isActive(agent)", isActive ? "true" : "false — Withdrawn ⇒ not active; post-withdraw pay() sim reverts AgentNotActive");
-        row(body, "isFunded(agent) / isAudited(agent)", String(isFunded) + " / " + String(isAudited));
-        row(body, "epochOf(agent)", String(epoch));
+        row(body, "statusOf(agent)", String(statusCode) + " · " + (STATUS[statusCode] || "Unknown") + (statusCode === 1 ? " — epoch 2 is ACTIVE (gas-sample epoch: budget $31, spent $21, remaining $10)" : statusCode === 2 ? " — epoch closed by withdrawRemaining in the rehearsal (expected)" : ""), statusCode === 1 ? "ok" : statusCode === 2 ? "" : "pill-warn");
+        row(body, "isActive(agent)", isActive ? "true ✓ — epoch 2 Active and payable (post-revoke pay() eth_call simulation succeeds); epoch 1 post-withdraw pay() sim reverted AgentNotActive" : "false — not active");
+        row(body, "isFunded(agent) / isAudited(agent)", String(isFunded) + " / " + String(isAudited) + (!isAudited && isFunded ? " — epoch 2 remaining handle is private again (the epoch 1 audit snapshot stays public forever)" : ""));
+        row(body, "epochOf(agent)", String(epoch) + " — epoch 1 = rehearsal (Withdrawn) · epoch 2 = gas sample (Active, 41 pays)");
         row(body, "isAllowlistEnforced(agent)", enforced ? "true — pay() to a non-allowlisted vendor reverts VendorNotAllowed (plaintext policy)" : "false");
         row(body, "isVendorAllowed(agent, vendorA)", String(allowedA));
         row(body, "isVendorAllowed(agent, vendorB)", String(allowedB) + " — blocked attempt reverted before any FHE work");
@@ -187,10 +187,21 @@
           " · v1 reference: " + (o.v1Reference.allEqual ? "EQUAL" : "all NO");
       case "calldata_length":
         return "calldata " + o.calldataLengthBytes.join(" / ") + " bytes (unique: " + o.uniqueCalldataLengths.join(",") + ") · selector " + o.selector + " pay(address,bytes32,bytes) · inputProof " + o.inputProofBytes.join(",") + " bytes · zero padding " + o.trailingPaddingBytes.join(",") + " bytes · v1: " + o.v1Reference.calldataLengthBytes.join("/") + " bytes, proof " + o.v1Reference.inputProofBytes.join(",");
-      case "gas_side_channel":
-        return "v2: approved $200 (cold first) " + o.v2.approved200_coldFirst.toLocaleString() + " · approved $250 " + o.v2.approved250_steady.toLocaleString() + " · clamped $100 " + o.v2.clamped100_steady.toLocaleString() +
+      case "gas_side_channel": {
+        var gsx = o.epoch2GasSample, out = "";
+        if (gsx && gsx.thresholdClassifier) {
+          var tc = gsx.thresholdClassifier;
+          out = "epoch 2 large sample N=40 steady (20 approved + 20 clamped, interleaved, constant gasLimit 1.6M): approved mean " + gsx.approvedSteady.mean.toLocaleString() + " (median " + gsx.approvedSteady.median.toLocaleString() + ", std " + gsx.approvedSteady.std + ", range " + gsx.approvedSteady.min.toLocaleString() + "–" + gsx.approvedSteady.max.toLocaleString() + ")" +
+            " vs clamped mean " + gsx.clamped.mean.toLocaleString() + " (median " + gsx.clamped.median.toLocaleString() + ", std " + gsx.clamped.std + ", range " + gsx.clamped.min.toLocaleString() + "–" + gsx.clamped.max.toLocaleString() + ")" +
+            " · Δ clamped−approved = +" + gsx.deltaClampedMinusApproved.meanDiff + " gas (95% CI " + gsx.deltaClampedMinusApproved.ci95[0] + "…+" + gsx.deltaClampedMinusApproved.ci95[1] + ")" +
+            " · gas-only threshold classifier t=" + tc.thresholdGasUsed.toLocaleString() + ": " + tc.inSampleCorrect + "/40 = " + (tc.inSampleAccuracy * 100).toFixed(1) + "% (95% Wilson CI " + (tc.wilson95[0] * 100).toFixed(1) + "%–" + (tc.wilson95[1] * 100).toFixed(1) + "%), permutation p=" + tc.permutationP + ", LOO " + (tc.looCV.accuracy * 100).toFixed(1) + "%, AUC " + tc.auc +
+            " · " + gsx.decomposition.formula + " (zero-byte mean approved " + gsx.decomposition.zeroBytesMeanApproved + " vs clamped " + gsx.decomposition.zeroBytesMeanClamped + ")" +
+            " · cold first pay " + gsx.coldFirstPay.gasUsed.toLocaleString() + " (+" + gsx.coldFirstPay.deltaVsSteadyModel.toLocaleString() + " gas; paymentId " + gsx.coldFirstPay.paymentId + ") · all 41 pays share the same 29-log shape";
+        }
+        return "epoch 1: approved $200 (cold first) " + o.v2.approved200_coldFirst.toLocaleString() + " · approved $250 " + o.v2.approved250_steady.toLocaleString() + " · clamped $100 " + o.v2.clamped100_steady.toLocaleString() +
           " → clamped − steady approved = +" + o.v2.deltaClampedMinusSteadyApproved + " gas (" + o.v2.relativeDeltaSteadyPct + "%) · cold first − clamped = +" + o.v2.deltaFirstApprovedMinusClamped.toLocaleString() +
-          " gas · v1: clamped − approved = +" + o.v1Reference.deltaClampedMinusSteadyApproved + " gas · sample: " + o.sampleSize.note;
+          " gas · v1: clamped − approved = +" + o.v1Reference.deltaClampedMinusSteadyApproved + " gas · sample: " + o.sampleSize.note + (out ? " · " + out : "");
+      }
       case "allowlist_timing":
         return "blocked pay(vendorB) tx " + short(o.tx) + " → " + o.status + ", gas " + o.gasUsed.toLocaleString() + ", logs " + o.logsEmitted + ", paymentCount after: " + o.paymentCountAfter + " · revert " + o.revert + " (" + o.revertSelector + ") · policy at the time: enforced=" + o.policyAtThatTime.isAllowlistEnforced + ", vendorB allowed=" + o.policyAtThatTime.isVendorAllowed_vendorB;
       case "acl_matrix":
@@ -212,11 +223,11 @@
     var chips = el("div", "scorecard-chips");
     var vc = sc.summary.verdictCounts;
     chips.appendChild(el("span", "pill ok", (vc.resists || 0) + " resist"));
-    chips.appendChild(el("span", "pill warn", (vc.partial || 0) + " partial (gas side channel)"));
-    chips.appendChild(el("span", "pill danger", (vc.leaks_by_design || 0) + " leaks by design (allowlist revert)"));
+    if (vc.partial) chips.appendChild(el("span", "pill warn", vc.partial + " partial (gas side channel)"));
+    if (vc.leaks_by_design) chips.appendChild(el("span", "pill danger", vc.leaks_by_design + " leaks by design (allowlist revert)"));
     chips.appendChild(el("span", "pill accent", sc.attacks.length + " pre-registered attacks"));
     host.appendChild(chips);
-    host.appendChild(el("p", "scorecard-sample", sc.summary.headline + " · generated " + sc.generatedAt + " · live re-read at block " + sc.liveRecheck.blockNumber + " · sample: v2 " + sc.sample.v2PayTxs + " pay txs (" + sc.sample.v2PayOutcomes.approved + " approved, " + sc.sample.v2PayOutcomes.clamped + " clamped) + 1 allowlist revert, v1 " + sc.sample.v1PayTxs + " pay txs"));
+    host.appendChild(el("p", "scorecard-sample", sc.summary.headline + " · generated " + sc.generatedAt + " · live re-read at block " + sc.liveRecheck.blockNumber + " · sample: epoch 1 rehearsal " + sc.sample.v2PayTxs + " pay txs (" + sc.sample.v2PayOutcomes.approved + " approved, " + sc.sample.v2PayOutcomes.clamped + " clamped) + 1 allowlist revert + epoch 2 gas sample " + (sc.sample.epoch2GasSamplePays || 0) + " pay txs (" + (sc.sample.epoch2SteadyApproved || 0) + " approved + " + (sc.sample.epoch2Clamped || 0) + " clamped + 1 cold first), v1 " + sc.sample.v1PayTxs + " pay txs"));
     sc.attacks.forEach(function (a) {
       var box = el("div", "attack");
       var head = el("div", "attack-head");
@@ -354,8 +365,30 @@
         "Stranger " + short(d2.strangerAddress) + " decrypt remaining (pre-withdraw) → denied (" + d2.strangerDeniedRemainingBefore.error + ")",
         "Public decrypt before publishAudit → denied (" + ev.preAuditPublicDecrypt.error + "); after publishAudit → anyone decrypts remaining = " + a.publicDecryptValue + " ($" + a.publicDecryptValueUsdc + ")",
         "setOperator(0) revoke: isOperator(owner, AgentCapV2) " + ev.revokeCheck.isOperator_owner_AgentCapV2_before + " → " + ev.revokeCheck.isOperator_owner_AgentCapV2_after + " · isOperator(owner, v1) " + ev.revokeCheck.isOperator_owner_AgentCapV1_before + " → " + ev.revokeCheck.isOperator_owner_AgentCapV1_after + " (token-layer pull right only; not decryption rights)",
-        "Gas comparison (v2 pay): approved $200 cold first 1,035,117 · approved $250 975,492 · clamped $100 975,504 → clamped − approved = +12 gas; cold first − clamped = +59,613 gas (see attack A4 — partial leak)"
+        "Epoch 1 gas (N=3): approved $200 cold first 1,035,117 · approved $250 975,492 · clamped $100 975,504 → +12 gas = one calldata zero-byte difference; cold first − clamped = +59,613 gas (see attack A4 — closed at N=40 below)"
       ].forEach(function (t) { ul.appendChild(el("li", null, t)); });
+    }
+    var gsl = $("judgeGasSample");
+    if (gsl && sc && sc.gasSample) {
+      gsl.textContent = "";
+      var g = sc.gasSample || {};
+      var a4 = (sc.attacks || []).filter(function (x) { return x.key === "gas_side_channel"; })[0];
+      var g2 = a4 && a4.observed ? a4.observed.epoch2GasSample : null;
+      var es = g.epoch2FinalState || {};
+      var lines = [];
+      if (g2 && g2.thresholdClassifier) {
+        var tcx = g2.thresholdClassifier;
+        lines.push("Epoch 2 gas sample — 41 pays: 1 cold approved (excluded from steady state) + 20 approved + 20 clamped interleaved · agent wallet · constant gasLimit 1,600,000 (0.1 gwei legacy) for all 41 · 44 tx total: setOperator(+1d) → setBudget $31 → 41 pays → revoke setOperator(0)");
+        lines.push("Approved (n=20): mean " + g2.approvedSteady.mean.toLocaleString() + " · median " + g2.approvedSteady.median.toLocaleString() + " · std " + g2.approvedSteady.std + " · range " + g2.approvedSteady.min.toLocaleString() + "–" + g2.approvedSteady.max.toLocaleString());
+        lines.push("Clamped (n=20): mean " + g2.clamped.mean.toLocaleString() + " · median " + g2.clamped.median.toLocaleString() + " · std " + g2.clamped.std + " · range " + g2.clamped.min.toLocaleString() + "–" + g2.clamped.max.toLocaleString());
+        lines.push("Δ clamped − approved = +" + g2.deltaClampedMinusApproved.meanDiff + " gas (95% CI " + g2.deltaClampedMinusApproved.ci95[0] + " … +" + g2.deltaClampedMinusApproved.ci95[1] + ") · paired diffs: mean +" + g2.pairedDiffs.mean + ", median " + g2.pairedDiffs.median + ", range " + g2.pairedDiffs.min + " … +" + g2.pairedDiffs.max);
+        lines.push("Gas-only threshold classifier: best threshold " + tcx.thresholdGasUsed.toLocaleString() + " → " + tcx.inSampleCorrect + "/40 = " + (tcx.inSampleAccuracy * 100).toFixed(1) + "% (95% Wilson CI " + (tcx.wilson95[0] * 100).toFixed(1) + "%–" + (tcx.wilson95[1] * 100).toFixed(1) + "%) · permutation p = " + tcx.permutationP + " · leave-one-out " + (tcx.looCV.accuracy * 100).toFixed(1) + "% (CI " + (tcx.looCV.wilson95[0] * 100).toFixed(1) + "%–" + (tcx.looCV.wilson95[1] * 100).toFixed(1) + "%) · AUC " + tcx.auc);
+        lines.push("Mechanism: " + g2.decomposition.formula + " — EIP-2028 (16 gas non-zero vs 4 gas zero byte); zero bytes are random ciphertext handle + input-proof content (mean approved " + g2.decomposition.zeroBytesMeanApproved + " vs clamped " + g2.decomposition.zeroBytesMeanClamped + ") → no outcome signal");
+        lines.push("Cold first pay (paymentId " + g2.coldFirstPay.paymentId + "): " + g2.coldFirstPay.gasUsed.toLocaleString() + " = +" + g2.coldFirstPay.deltaVsSteadyModel.toLocaleString() + " gas over the steady-state model · reveals 'first pay of the epoch', not the outcome · all 41 pays share the same 29-log shape (sig " + (g2.logShape && g2.logShape.steadySigs ? g2.logShape.steadySigs[0] : "—") + ")");
+      }
+      lines.push("Epoch 2 live state (this page re-reads it live): statusOf=" + es.statusOf + " (" + es.statusName + ") · isActive=" + es.isActive + " · epoch=" + es.epochOf + " · isAudited=" + es.isAudited + " · paymentCount=" + es.paymentCount + " · owner decrypt: budget $" + (es.decrypts ? es.decrypts.budgetUsdc : "?") + " / spent $" + (es.decrypts ? es.decrypts.spentUsdc : "?") + " / remaining $" + (es.decrypts ? es.decrypts.remainingUsdc : "?") + " · isOperator(owner, AgentCapV2)=" + es.isOperatorOwnerV2 + " · isOperator(owner, v1)=" + es.isOperatorOwnerV1 + " · post-revoke pay() eth_call simulation: " + (es.postRevokePaySimulation ? es.postRevokePaySimulation.got : "—"));
+      lines.push("Files: evidence/gas-sample-v2-bsc-testnet.json (41 raw pays + tx hashes + receipts) · evidence/gas-sample-stats.json (statistics) · generator script/gas-stats.py · scorecard A4");
+      lines.forEach(function (t) { gsl.appendChild(el("li", null, t)); });
     }
   }
 

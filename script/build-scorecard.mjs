@@ -31,6 +31,13 @@ const PAY_SELECTOR = "0x76f0b22b";
 const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
 const v2 = read("evidence/live-e2e-v2-bsc-testnet.json");
 const v1 = read("evidence/live-e2e-bsc-testnet.json");
+const gasSample = read("evidence/gas-sample-v2-bsc-testnet.json");
+const gasStats = read("evidence/gas-sample-stats.json");
+const gsA = gasSample.pays.filter((p) => p.cls === "approved").map((p) => p.gasUsed);
+const gsC = gasSample.pays.filter((p) => p.cls === "clamped").map((p) => p.gasUsed);
+const gsCold = gasSample.pays.find((p) => p.cls === "cold_approved");
+if (gsA.length !== 20 || gsC.length !== 20) throw new Error("gas sample expected 20 steady approved + 20 clamped, got " + gsA.length + "+" + gsC.length);
+if (Math.abs(gsA.reduce((a, b) => a + b, 0) / gsA.length - gasStats.gasUsed.approved_steady.mean) > 1e-6) throw new Error("gas-sample-stats.json out of date — rerun script/gas-stats.py");
 
 let rpcId = 0;
 async function rpc(method, params) {
@@ -256,18 +263,44 @@ const attacks = [
         deltaClampedMinusSteadyApproved: v1gas.payClamped100 - v1gas.payApproved250,
         deltaFirstApprovedMinusClamped: v1gas.payApproved200 - v1gas.payClamped100,
       },
-      sampleSize: { approved: 2, clamped: 1, note: "approved includes the cold-slot first pay; steady-state N=1 vs N=1" },
+      sampleSize: { approved: 22, clamped: 21, note: "epoch 1 N=3 (2 approved incl. the cold first pay, 1 clamped) + epoch 2 large sample N=40 steady-state (20 approved + 20 clamped, interleaved, constant gasLimit 1.6M) + 1 cold first pay excluded" },
       hcuNote: v2.gasComparison.hcuNote,
+      epoch2GasSample: {
+        evidence: "evidence/gas-sample-v2-bsc-testnet.json", stats: "evidence/gas-sample-stats.json",
+        n: gasStats.n,
+        approvedSteady: { mean: gasStats.gasUsed.approved_steady.mean, median: gasStats.gasUsed.approved_steady.median, std: gasStats.gasUsed.approved_steady.std, min: gasStats.gasUsed.approved_steady.min, max: gasStats.gasUsed.approved_steady.max },
+        clamped: { mean: gasStats.gasUsed.clamped.mean, median: gasStats.gasUsed.clamped.median, std: gasStats.gasUsed.clamped.std, min: gasStats.gasUsed.clamped.min, max: gasStats.gasUsed.clamped.max },
+        deltaClampedMinusApproved: gasStats.gasUsed.diff_clamped_minus_approved,
+        pairedDiffs: (() => { const x = gasStats.gasUsed.pairedDiffs_clamped_minus_approved; return { n: x.n, mean: x.mean, median: x.median, std: x.std, min: x.min, max: x.max }; })(),
+        thresholdClassifier: {
+          thresholdGasUsed: gasStats.classifier_gas_only.inSampleBest.threshold_gasUsed,
+          inSampleAccuracy: gasStats.classifier_gas_only.inSampleBest.accuracy, inSampleCorrect: gasStats.classifier_gas_only.inSampleBest.correct, total: 40,
+          wilson95: gasStats.classifier_gas_only.inSampleBest.wilson95,
+          permutationP: gasStats.classifier_gas_only.permutation_p_value_inSampleBest,
+          looCV: gasStats.classifier_gas_only.looCV, auc: gasStats.classifier_gas_only.auc,
+        },
+        decomposition: {
+          formula: "gasUsed = 976,944 − 12 × calldataZeroBytes (+ two txs at −4 gas)",
+          betaPerZeroByte: gasStats.decomposition.beta, residualsNonzero: gasStats.decomposition.residuals_nonzero_count,
+          zeroBytesMeanApproved: gasStats.decomposition.zero_bytes_by_class.approved.mean, zeroBytesMeanClamped: gasStats.decomposition.zero_bytes_by_class.clamped.mean,
+          zeroBytesWelchCI: gasStats.decomposition.zero_bytes_welch.ci95,
+        },
+        coldFirstPay: { gasUsed: gasStats.coldFirstPay.gasUsed, paymentId: gasStats.coldFirstPay.paymentId, deltaVsSteadyModel: gasStats.coldFirstPay.delta_vs_same_zeroByte_steady, tx: gasStats.coldFirstPay.tx },
+        logShape: gasStats.logShape,
+        constantGasLimit: "1,600,000 legacy (0.1 gwei) for all 41 pays",
+        epoch2FinalState: gasStats.epoch2FinalState,
+      },
     },
-    verdict: "partial",
-    verdictLabel: "PARTIAL LEAK — cold first pay +59,613 gas; steady-state +12 gas (N=3, unproven)",
+    verdict: "resists",
+    verdictLabel: "RESISTS (steady state, N=40) — gas-only classifier 57.5% in-sample (95% CI 42.2–71.5%, permutation p=0.41), LOO 32.5%, AUC 0.544; gas = 976,944 − 12×calldata zero bytes; cold first pay of an epoch still +17,100 gas",
     caveats: [
-      "Gas is public. The first pay costs 1,035,117 vs 975,504 for the clamped pay (+59,613, cold slot) — a watcher can identify the first pay.",
-      "Steady state: approved $250 = 975,492 vs clamped $100 = 975,504 → the clamped pay used +12 gas (+0.0012%; v1: +60). With N=3 we CANNOT claim the outcomes are indistinguishable by gas: a +12-gas pattern, if consistent, is measurable on a single tx. Needs ≥30 pays per class before any indistinguishability claim.",
-      "Client-set gasLimit also differs (1,294,997 vs 1,295,019) and is visible in the tx; the runner uses an estimate + 25% buffer, not a constant.",
-      "HCU (FHE compute) is metered off-chain by the coprocessor and not observable in receipts; gasUsed is the only on-chain proxy.",
+      "Epoch 2 large sample (N=41 pays: 1 cold first + 20 approved + 20 clamped interleaved, agent wallet, constant gasLimit 1,600,000): steady approved mean 975,502.0 (median 975,504, std 13.1, range 975,468–975,516) vs clamped mean 975,504.4 (median 975,504, std 11.8, range 975,480–975,516); clamped − approved = +2.4 gas (Welch 95% CI −5.6…+10.4). Paired diffs: mean +2.4, median 0, range −24…+48.",
+      "Gas-only threshold classifier: best in-sample threshold 975,512 → 23/40 = 57.5% (95% Wilson CI 42.2%–71.5%), permutation p = 0.407 (5,000 random 20/20 relabelings); leave-one-out 13/40 = 32.5% (CI 20.1%–48.0%); AUC 0.544 (0.5 = coin flip). No approved-vs-clamped signal at N=40.",
+      "Mechanism: steady-state gasUsed is explained by the number of zero bytes in the calldata — 976,944 − 12 × zeroBytes (EIP-2028: 16 gas non-zero vs 4 gas zero byte → −12 per zero byte), 38/40 txs exact, 2/40 at −4 gas. Zero bytes come from the random ciphertext handle + input proof (mean 120.15 approved vs 119.95 clamped, Welch 95% CI −0.87…+0.47) — independent of outcome. The epoch-1 +12 gas (approved $250 975,492 vs clamped $100 975,504) was exactly one zero-byte difference (121 vs 120 zero bytes).",
+      "Cold first pay of an epoch is still identifiable by gas: epoch 2 paymentId 4 = 992,604 (+17,100 over the steady-state model at the same zero-byte count; tx " + gsCold.txHash + "); epoch 1 first-ever pay = 1,035,117 (+59,613 vs the clamped tx, +59,601 over the model). It reveals 'first pay of the epoch', not approved vs clamped. In epoch 2 the cold first pay has the same 29-log shape as the 40 steady pays (epoch 1's first-ever pay had one extra cold FHEVM log, 30 vs 29).",
+      "HCU (FHE compute) is metered off-chain by the coprocessor and not observable in receipts; gasUsed is the only on-chain proxy. Epoch 2 stays Active (isActive=true, epoch 2, remaining $10) with isOperator(owner, AgentCapV2)=false and a post-revoke pay() eth_call simulation succeeding.",
     ],
-    evidence: v2Pays.map((p) => ({ tx: p.tx, outcome: p.outcome, gasUsed: p.gasUsed })),
+    evidence: [...v2Pays.map((p) => ({ tx: p.tx, outcome: p.outcome, gasUsed: p.gasUsed })), { tx: gsCold.txHash, outcome: "cold_approved", gasUsed: gsCold.gasUsed }, ...gasSample.pays.filter((p) => p.cls !== "cold_approved").slice(0, 2).map((p) => ({ tx: p.txHash, outcome: p.cls, gasUsed: p.gasUsed }))],
   },
   {
     id: 5, key: "allowlist_timing", title: "Allowlist / timing side channel (honest report)",
@@ -275,7 +308,7 @@ const attacks = [
     preRegistered: "When the allowlist is enforced, pay() to a non-allowlisted vendor reverts BEFORE any FHE work — a plaintext policy revert, clearly different from an over-budget clamp (which succeeds).",
     observed: {
       tx: blocked.hash, status: blockedRcpt.status === "0x1" ? "success" : "reverted", gasUsed: Number(BigInt(blockedRcpt.gasUsed)), logsEmitted: (blockedRcpt.logs || []).length,
-      paymentCountAfter: liveRecheck.paymentCount,
+      paymentCountAfter: Number(v2.reads.paymentCount) + " (at the time of the blocked attempt, epoch 1 — now " + liveRecheck.paymentCount + " after the epoch 2 gas sample)",
       revert: blocked.expectedRevert.errorName, revertSelector: blocked.expectedRevert.selector,
       policyAtThatTime: blocked.expectedRevert.policyStateAtThatTime,
       contrast: "An over-budget clamped pay succeeds (~975k gas, emits PaymentAttempt + ConfidentialTransfer); an allowlist-blocked pay reverts at 36,320 gas with 0 logs and no payment id.",
@@ -343,19 +376,21 @@ const scorecard = {
   network: { name: "BSC testnet", chainId: 97, rpc: RPC, explorer: v2.explorer },
   contracts: { AgentCapV2: V2, AgentCapV1_archived: V1, cUSDCMock: TOKEN, USDCMock: v2.contracts.USDCMock, owner, agent, vendorA: v2.participants.vendorA, vendorB: v2.participants.vendorB },
   sources: ["evidence/live-e2e-v2-bsc-testnet.json", "evidence/live-e2e-bsc-testnet.json", "live eth_getTransactionByHash / eth_getTransactionReceipt / eth_call on " + RPC],
-  sample: { v2PayTxs: 3, v2PayOutcomes: { approved: 2, clamped: 1 }, v2AllowlistReverts: 1, v2TxsTotal: 13, v1PayTxs: 3, v1TxsTotal: 10, reReadAtBlock: liveRecheck.blockNumber },
+  sample: { v2PayTxs: 3, v2PayOutcomes: { approved: 2, clamped: 1 }, v2AllowlistReverts: 1, v2TxsTotal: 13, v2RehearsalTxs: 13, epoch2GasSampleTxs: 44, epoch2GasSamplePays: 41, epoch2SteadyApproved: 20, epoch2Clamped: 20, v1PayTxs: 3, v1TxsTotal: 10, reReadAtBlock: liveRecheck.blockNumber },
   v2PayEvidence: v2Pays.map(({ logSequence, ...rest }) => rest),
   v1PayEvidence: v1Pays.map(({ logSequence, ...rest }) => rest),
+  gasSample: { evidence: "evidence/gas-sample-v2-bsc-testnet.json", stats: "evidence/gas-sample-stats.json", generator: "script/gas-stats.py", n: gasStats.n, summary: gasStats.classifier_gas_only.conclusion, epoch2FinalState: gasStats.epoch2FinalState },
   attacks,
   summary: {
     total: 7, verdictCounts: counts,
-    headline: "5 resist · 1 partial (gas: cold first pay +59,613; steady-state +12, N=3) · 1 leaks by design (plaintext allowlist revert)",
+    headline: "6 resist · 1 leaks by design (plaintext allowlist revert) — gas side channel closed at N=40 (20 approved + 20 clamped, interleaved, constant gasLimit): gas-only classifier at chance (57.5% in-sample, p=0.41; LOO 32.5%; AUC 0.544), gas tracks random calldata zero bytes (976,944 − 12×zeroBytes); only the cold first pay of an epoch is gas-identifiable (+17,100 in epoch 2; +59,613 first-ever pay in epoch 1)",
     honestLimitations: [
-      "Gas: cold-slot first pay is distinguishable (+59,613 gas); steady-state clamped vs approved differs by +12 gas in v2 (+60 in v1) — N=3 is too small to claim indistinguishability.",
+      "Gas (N=40, epoch 2): steady-state approved vs clamped is outcome-independent — classifier at chance (57.5% in-sample / 32.5% LOO / AUC 0.544), mean delta +2.4 gas (95% CI −5.6…+10.4); gasUsed = 976,944 − 12 × calldata zero bytes (random proof content). The first pay of an epoch is still identifiable by gas (+17,100 in epoch 2; +59,613 for the first-ever pay in epoch 1) — reveals 'first pay', not the outcome.",
       "Allowlist policy revert is plaintext and visible (by design) — it reveals a non-allowlisted pay attempt, no amount/balance.",
-      "First pay emits one extra cold-path FHEVM log (30 vs 29 logs).",
+      "Epoch 1's first-ever pay emits one extra cold-path FHEVM log (30 vs 29 logs); in epoch 2 the cold first pay has the same 29-log shape as the 40 steady pays (all 41 identical log-shape signature).",
       "Vendor can decrypt its own transferred handle (0 vs non-zero) — 1 bit to the payee.",
-      "setOperator(0) revokes only the token pull right; ACL decrypt rights are permanent and already-locked funds can still be paid/withdrawn by the contract.",
+      "setOperator(0) revokes only the token pull right; ACL decrypt rights are permanent and already-locked funds can still be paid/withdrawn by the contract (epoch 2 stays Active, remaining $10, post-revoke pay() simulation succeeds).",
+      "Agent ok-flag oracle: the agent can decrypt its own ok flags and binary-search the remaining cap one attempt at a time (loss bounded by remaining) — v3 mitigation: uniform receipt + owner-only ok decryption.",
     ],
   },
   liveRecheck,

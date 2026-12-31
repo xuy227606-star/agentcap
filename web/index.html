@@ -15,17 +15,17 @@
       <div class="logo" aria-hidden="true">🛡</div>
       <div>
         <h1>AgentCap</h1>
-        <p class="sub">Encrypted spend caps for AI agents · AgentCapV2 on BNB Smart Chain testnet (chain 97) · Zama FHEVM 0.14.9</p>
+        <p class="sub"><strong>The Confidential Spending Control Layer for AI Agents</strong> · AgentCapV2 on BNB Smart Chain testnet (chain 97) · Zama FHEVM 0.14.9</p>
       </div>
     </div>
     <div class="top-right">
       <a class="badge-live" id="modeBadge" href="https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#code" target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>AgentCapV2 0xB8BA…EC13 · Verified Exact Match ↗</a>
-      <a class="badge-sim" href="https://github.com/xuy227606-star/agentcap#readme" target="_blank" rel="noopener" style="text-decoration:none"><span class="dot" aria-hidden="true"></span>39/39 tests · 7-attack scorecard</a>
+      <a class="badge-sim" href="https://github.com/xuy227606-star/agentcap#readme" target="_blank" rel="noopener" style="text-decoration:none"><span class="dot" aria-hidden="true"></span>39/39 tests · 7-attack scorecard · N=40 gas sample</a>
     </div>
   </header>
 
   <p class="hook">
-    <strong>“An AI agent can pay vendors without anyone seeing its budget — the contract still stops it overspending.”</strong><br />
+    <strong>“Give AI agents the power to spend, without giving them the power to know how much they have.”</strong><br />
     The cap is enforced on ciphertext: an over-budget <code>pay()</code> moves an encrypted zero and <strong>never reverts</strong>, emitting the same 4-topic <code>PaymentAttempt</code> as an approved one. Only the owner can decrypt what is left. <strong>Judge Mode below reads AgentCapV2 straight from the public BSC testnet RPC — no wallet, no signature.</strong>
   </p>
 
@@ -44,8 +44,8 @@
       <span class="pill ok">LIVE · BSC testnet (chain 97) · read-only</span>
       AgentCapV2 <a href="https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#code" target="_blank" rel="noopener"><code>0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13</code> ↗</a>
       · deploy tx <a href="https://testnet.bscscan.com/tx/0x4d11c2ea489d536f3a194b9e5a0a3106a1a4a7ac80e1d24c522fea7d4b19021e" target="_blank" rel="noopener"><code>0x4d11c2ea…b19021e</code> ↗</a>
-      · owner <code>0x533C…14DC</code> · token cUSDCMock <code>0xbD87…9e78</code> · 13 real tx (12 success + 1 allowlist revert)
-      <br /><span class="hint"><strong>Judge Mode</strong> calls the public BSC testnet RPC (<code>eth_call</code>, <code>eth_getTransactionByHash</code>, <code>eth_getTransactionReceipt</code>) from your browser: live <code>AgentCapV2</code> state, the 7-attack scorecard, a one-click recompute of <code>ConfidentialTransfer</code> handle ≠ calldata, and the 13-tx table. Nothing here is taken on trust from a screenshot. The three-panel <strong>Simulation mode</strong> and the v1 wallet panel are separate tabs.</span>
+      · owner <code>0x533C…14DC</code> · token cUSDCMock <code>0xbD87…9e78</code> (<strong>testnet token ≠ cUSDT, the competition prize token</strong>) · 13 tx epoch-1 rehearsal + 44 tx epoch-2 gas sample (41 pays)
+      <br /><span class="hint"><strong>Judge Mode</strong> calls the public BSC testnet RPC (<code>eth_call</code>, <code>eth_getTransactionByHash</code>, <code>eth_getTransactionReceipt</code>) from your browser: live <code>AgentCapV2</code> state (<strong>Epoch 2 is Active right now</strong>), the 7-attack scorecard, a one-click recompute of <code>ConfidentialTransfer</code> handle ≠ calldata, the 13-tx epoch-1 rehearsal table and the epoch-2 N=40 gas sample. Nothing here is taken on trust from a screenshot. The three-panel <strong>Simulation mode</strong> and the v1 wallet panel are separate tabs.</span>
     </p>
 
     <div class="judge-grid">
@@ -62,7 +62,7 @@
         <div class="table-wrap">
           <table class="wiring-table live-table"><tbody id="judgeStateBody"><tr><td>Reading AgentCapV2 from the BSC testnet RPC…</td><td></td></tr></tbody></table>
         </div>
-        <p class="hint">Raw <code>eth_call</code>: <code>owner()</code> · <code>token()</code> · <code>paymentCount()</code> · <code>statusOf(agent)</code> · <code>isActive</code> · <code>isFunded</code> · <code>isAudited</code> · <code>epochOf</code> · <code>isAllowlistEnforced</code> · <code>isVendorAllowed</code> · <code>cUSDCMock.isOperator(owner, V2)</code> · <code>cUSDCMock.isOperator(owner, v1)</code>. Agent = rehearsal agent <code>0x3991…5c6c</code>. <strong>status = Withdrawn is the expected post-rehearsal state</strong>: the recorded flow closed the epoch with <code>withdrawRemaining</code> (budget $500 → spent $450 → returned $50) and then revoked both operator approvals.</p>
+        <p class="hint">Raw <code>eth_call</code>: <code>owner()</code> · <code>token()</code> · <code>paymentCount()</code> · <code>statusOf(agent)</code> · <code>isActive</code> · <code>isFunded</code> · <code>isAudited</code> · <code>epochOf</code> · <code>isAllowlistEnforced</code> · <code>isVendorAllowed</code> · <code>cUSDCMock.isOperator(owner, V2)</code> · <code>cUSDCMock.isOperator(owner, v1)</code>. Agent = rehearsal agent <code>0x3991…5c6c</code>. <strong>Live state: Epoch 2 is Active</strong> — the gas-sample epoch (budget $31 → spent $21 → remaining $10, 41 pays: 20 approved + 20 clamped + 1 cold first) with <strong><code>setOperator(owner, AgentCapV2) = false</code></strong> (token pull right revoked) and a post-revoke <code>pay()</code> eth_call still succeeding. Epoch 1 (withdrawn, $500 → $450 → $50 returned, <code>publishAudit</code>) remains as historical evidence.</p>
       </div>
 
       <div class="state-box">
@@ -85,12 +85,12 @@
         <span class="pill accent" id="judgeScorecardPill">loading…</span>
       </div>
       <div id="judgeScorecard"><p class="hint">Loading <code>scorecard.json</code>…</p></div>
-      <p class="hint">Machine-readable: <a href="./scorecard.json" target="_blank" rel="noopener">web/scorecard.json</a> · repo <code>evidence/adversarial-scorecard.json</code> · generator <code>script/build-scorecard.mjs</code>. Honest by construction: <strong>5 resist · 1 partial (gas side channel) · 1 leaks by design (plaintext allowlist revert)</strong>.</p>
+      <p class="hint">Machine-readable: <a href="./scorecard.json" target="_blank" rel="noopener">web/scorecard.json</a> · repo <code>evidence/adversarial-scorecard.json</code> · generator <code>script/build-scorecard.mjs</code>. Honest by construction: <strong>6 resist · 1 leaks by design (plaintext allowlist revert)</strong> — the gas side channel is closed at N=40 (classifier at chance), only the cold first pay of an epoch is gas-identifiable.</p>
     </div>
 
     <div class="state-box">
       <div class="lock-line">
-        <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Live v2 rehearsal · 13 real tx on BSC testnet (12 success + 1 reverted allowlist attempt) + deploy tx</span>
+        <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Epoch 1 rehearsal (historical) · 13 real tx on BSC testnet (12 success + 1 reverted allowlist attempt) + deploy tx</span>
         <span class="pill ok">13 tx · 12 ok · 1 revert</span>
       </div>
       <div class="table-wrap">
@@ -101,6 +101,15 @@
       </div>
       <ul class="rehearsal-list" id="judgeDecrypts"></ul>
       <p class="hint">Source: <a href="./v2-evidence.json" target="_blank" rel="noopener">web/v2-evidence.json</a> (copy of <code>evidence/live-e2e-v2-bsc-testnet.json</code>). cUSDCMock has 6 decimals ($500 = 500,000,000 base units). Total fee of the 13 tx: 0.000537318 tBNB (legacy 0.1 gwei).</p>
+    </div>
+
+    <div class="state-box">
+      <div class="lock-line">
+        <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Epoch 2 gas side-channel large sample · N=41 pays (20 approved + 20 clamped + 1 cold first) · keeps Epoch 2 Active</span>
+        <span class="pill ok">N=40 steady · classifier at chance</span>
+      </div>
+      <ul class="rehearsal-list" id="judgeGasSample"><li>Loading gas sample from scorecard.json…</li></ul>
+      <p class="hint">Sources: <a href="https://github.com/xuy227606-star/agentcap/blob/main/evidence/gas-sample-v2-bsc-testnet.json" target="_blank" rel="noopener">evidence/gas-sample-v2-bsc-testnet.json</a> (all 41 pay txs, blocks, gasUsed, calldata zero bytes, decrypts) · <a href="https://github.com/xuy227606-star/agentcap/blob/main/evidence/gas-sample-stats.json" target="_blank" rel="noopener">evidence/gas-sample-stats.json</a> · generator <code>script/gas-stats.py</code>. Epoch 2 final on-chain state: <code>statusOf = 1 (Active)</code>, <code>isActive = true</code>, <code>epochOf = 2</code>, <code>isAllowlistEnforced = true</code>, <code>cUSDCMock.isOperator(owner, AgentCapV2) = false</code>, <code>paymentCount = 44</code>.</p>
     </div>
   </section>
 

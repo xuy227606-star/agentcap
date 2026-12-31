@@ -1,0 +1,296 @@
+{
+  "project": "AgentCapV2 \u2014 gas side-channel large sample statistics (Epoch 2)",
+  "source": "evidence/gas-sample-v2-bsc-testnet.json",
+  "generatedAt": "2026-12-31T12:28:24.334Z",
+  "n": {
+    "steadyApproved": 20,
+    "clamped": 20,
+    "coldFirstApprovedExcluded": 1,
+    "totalPays": 41
+  },
+  "gasUsed": {
+    "approved_steady": {
+      "n": 20,
+      "mean": 975502.0,
+      "median": 975504.0,
+      "std": 13.075,
+      "min": 975468,
+      "max": 975516,
+      "p25": 975492,
+      "p75": 975516,
+      "values": [
+        975468,
+        975480,
+        975492,
+        975492,
+        975492,
+        975492,
+        975500,
+        975504,
+        975504,
+        975504,
+        975504,
+        975504,
+        975504,
+        975504,
+        975516,
+        975516,
+        975516,
+        975516,
+        975516,
+        975516
+      ]
+    },
+    "clamped": {
+      "n": 20,
+      "mean": 975504.4,
+      "median": 975504.0,
+      "std": 11.816,
+      "min": 975480,
+      "max": 975516,
+      "p25": 975492,
+      "p75": 975516,
+      "values": [
+        975480,
+        975492,
+        975492,
+        975492,
+        975492,
+        975492,
+        975492,
+        975504,
+        975504,
+        975504,
+        975504,
+        975512,
+        975516,
+        975516,
+        975516,
+        975516,
+        975516,
+        975516,
+        975516,
+        975516
+      ]
+    },
+    "diff_clamped_minus_approved": {
+      "meanDiff": 2.4,
+      "se": 3.941,
+      "ci95": [
+        -5.576,
+        10.376
+      ],
+      "tStat": 0.609
+    },
+    "pairedDiffs_clamped_minus_approved": {
+      "n": 20,
+      "mean": 2.4,
+      "median": 0.0,
+      "std": 18.824,
+      "min": -24,
+      "max": 48,
+      "values": [
+        24,
+        -20,
+        0,
+        -24,
+        -12,
+        0,
+        -12,
+        48,
+        12,
+        20,
+        24,
+        24,
+        12,
+        -24,
+        0,
+        0,
+        -12,
+        0,
+        -12,
+        0
+      ]
+    }
+  },
+  "coldFirstPay": {
+    "gasUsed": 992604,
+    "tx": "0xf436373af223c6be6f64fcbe123644bc7b29dcfa3c4d49dcec18eeea7e8754a8",
+    "paymentId": 4,
+    "delta_vs_steady_mean": 17102.0,
+    "delta_vs_same_zeroByte_steady": 17100,
+    "note": "The first pay after setBudget in epoch 2 costs more gas than steady state (cold slot); it is excluded from the classifier. Epoch 1's first-ever pay was 1,035,117 (+59,613 vs its clamped pay)."
+  },
+  "classifier_gas_only": {
+    "definition": "single threshold on gasUsed only: predict CLAMPED if gasUsed >= t, else APPROVED",
+    "inSampleBest": {
+      "threshold_gasUsed": 975512,
+      "rule": "clamped if gasUsed >= t",
+      "correct": 23,
+      "accuracy": 0.575,
+      "errors": 17,
+      "wilson95": [
+        0.422,
+        0.7149
+      ],
+      "note": "best single threshold chosen on the same 40 txs (optimistic upper bound); see looCV for the honest estimate"
+    },
+    "permutation_p_value_inSampleBest": 0.4071,
+    "permutation_note": "5000 random 20/20 relabelings of the same 40 gasUsed values; fraction whose best single threshold is at least as accurate as the real labels",
+    "looCV": {
+      "correct": 13,
+      "total": 40,
+      "accuracy": 0.325,
+      "wilson95": [
+        0.2008,
+        0.4798
+      ],
+      "note": "threshold re-fit on the other 39 samples each time (tie in training fold -> majority/50% guess)"
+    },
+    "auc": 0.5437,
+    "baseline_majority": 0.5,
+    "conclusion": "Gas-only threshold classification of approved vs clamped is at chance level: in-sample best threshold 975512 gets 23/40 = 57.5% (95% Wilson CI 42.2%-71.5%), leave-one-out 13/40 = 32.5% (95% CI 20.1%-48.0%), AUC 0.544 (0.5 = coin flip); permutation p = 0.407 for the in-sample best threshold (no evidence the labels separate). The +12 gas seen at N=3 in epoch 1 was a single calldata zero-byte difference (random proof content), not outcome signal."
+  },
+  "decomposition": {
+    "formula": "gasUsed = alpha + beta * calldataZeroBytes (zero bytes are random proof/ciphertext content, not outcome)",
+    "alpha": 976944,
+    "beta": -12,
+    "beta_explanation": "one zero calldata byte costs 4 gas instead of 16 -> -12 gas per zero byte (EIP-2028); alpha is the best-fit intercept (modal value of gasUsed + 12*zeroBytes)",
+    "residual_min": -4,
+    "residual_max": 0,
+    "residual_std": 0.883,
+    "residuals_nonzero_count": 2,
+    "residuals_detail": [
+      {
+        "seq": 4,
+        "cls": "approved",
+        "gasUsed": 975500,
+        "zeroBytes": 120,
+        "residual": -4
+      },
+      {
+        "seq": 21,
+        "cls": "clamped",
+        "gasUsed": 975512,
+        "zeroBytes": 119,
+        "residual": -4
+      }
+    ],
+    "zero_bytes_by_class": {
+      "approved": {
+        "mean": 120.15,
+        "min": 119,
+        "max": 123,
+        "values": [
+          119,
+          119,
+          119,
+          119,
+          119,
+          119,
+          120,
+          120,
+          120,
+          120,
+          120,
+          120,
+          120,
+          120,
+          121,
+          121,
+          121,
+          121,
+          122,
+          123
+        ]
+      },
+      "clamped": {
+        "mean": 119.95,
+        "min": 119,
+        "max": 122,
+        "values": [
+          119,
+          119,
+          119,
+          119,
+          119,
+          119,
+          119,
+          119,
+          119,
+          120,
+          120,
+          120,
+          120,
+          121,
+          121,
+          121,
+          121,
+          121,
+          121,
+          122
+        ]
+      }
+    },
+    "zero_bytes_welch": {
+      "meanDiff": -0.2,
+      "se": 0.33,
+      "ci95": [
+        -0.869,
+        0.469
+      ],
+      "tStat": -0.605
+    },
+    "interpretation": "steady-state gasUsed is explained by calldata zero-byte count (each zero byte = -12 gas vs non-zero). Zero bytes come from the random ciphertext handle + input proof and are independent of whether the pay was approved or clamped. Residual noise (a few -4 gas steps) is content-dependent too and also crosses classes."
+  },
+  "logShape": {
+    "note": "sha256[:16] of the log shape sequence (emitter|topic0|topicCount|dataBytes per log) for each tx",
+    "steadySigs": [
+      "09ef11c08a8ef44b"
+    ],
+    "coldSig": [
+      "09ef11c08a8ef44b"
+    ],
+    "allSteadyIdentical": true,
+    "coldEqualsSteady": true
+  },
+  "epoch2FinalState": {
+    "paymentCount": 44,
+    "statusOf": 1,
+    "statusName": "Active",
+    "isActive": true,
+    "epochOf": 2,
+    "isFunded": true,
+    "isAudited": false,
+    "isAllowlistEnforced": true,
+    "isOperatorOwnerV2": false,
+    "isOperatorOwnerV1": false,
+    "ownerTbnb": "0.0891975441",
+    "agentTbnb": "0.005398762",
+    "decrypts": {
+      "budgetUsdc": 31.0,
+      "spentUsdc": 21.0,
+      "remainingUsdc": 10.0,
+      "lastOk": false,
+      "matchesClassification": true
+    },
+    "postRevokePaySimulation": {
+      "method": "eth_call simulateContract (latest state)",
+      "expected": "success (still Active after operator revoke)",
+      "got": "success",
+      "handle": "0x51dcdd17f91c363e1c01117e693da31465ee9a57ad0000000000000000610500"
+    }
+  },
+  "totals": {
+    "pays": 41,
+    "steadyApproved": 20,
+    "clamped": 20,
+    "coldFirst": 1,
+    "paysGasUsedTotal": 40012732,
+    "setupGasUsedTotal": 851387,
+    "paysFeeTbnb": "0.004001273",
+    "txTotal": 44,
+    "allTxGasUsedTotal": 40864119,
+    "allTxFeeTbnb": 0.0040864119
+  }
+}
