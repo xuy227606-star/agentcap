@@ -250,6 +250,7 @@ agentcap/
 ├─ web/                            # GitHub Pages: index.html (tabs: Judge Mode · Simulation · Live v1) · judge.js · app.js · live.js · fhevm.js
 │  ├─ scorecard.json · v2-evidence.json · evidence.json · styles.css · vendor/agentcap-sdk.bundle.js
 ├─ docs/v1-archive.md              # archived v1 README (v1 MVP, 8/8 tests, 10 tx)
+├─ docs/JUDGE-FAQ.md               # 20 hard Zama-judge questions, answered with on-chain evidence
 └─ README.md · LICENSE
 ```
 
@@ -262,3 +263,7 @@ AgentCap v1 — `0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0` (tag `v1-mvp`), 8/8
 1. Video pitch (YouTube **Unlisted preview uploaded**: <https://youtu.be/-TYKXZjNwak>; switch to Public), X thread and HackQuest form submission (repo + live app + video + X post) — pending final submission; HackQuest closes 2027-01-15 23:59 UTC.
 2. v3: close the agent `ok`-flag oracle (uniform receipt + owner-only decrypt of `ok`), constant-gas failure modes, then mainnet path (audit, multisig owner, pause, non-upgradeable ERC-7984 token).
 3. ~~Larger gas sample (≥30 approved + ≥30 clamped pays) to settle attack A4~~ — **done**: epoch 2 N=40 steady-state sample (20 approved + 20 clamped), classifier at chance, gas explained by calldata zero bytes (see the Epoch 2 section and scorecard A4).
+
+## Judge stress-test FAQ
+
+20 hard questions a skeptical Zama technical judge would ask — FHE design, side channels (incl. the N=40 gas sample), MCP / positioning, engineering and mainnet path — each answered with tx hashes, contract line numbers and evidence JSON numbers: **[docs/JUDGE-FAQ.md](docs/JUDGE-FAQ.md)**.
