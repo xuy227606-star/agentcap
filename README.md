@@ -4,13 +4,13 @@
 BNB Smart Chain testnet (chain id 97) · Zama FHEVM 0.14.9 · ERC-7984 `cUSDCMock` · Foundry
 Public repo: <https://github.com/xuy227606-star/agentcap>
 Simulation preview (GitHub Pages, **local simulation — not connected to a deployed contract**): <https://xuy227606-star.github.io/agentcap/>
-Status: **MVP — local Foundry tests 8/8 PASS (re-verified 2026-12-31) · NOT yet deployed to BSC testnet · no live on-chain demo · not yet submitted.** Deadline: 2027-01-16 07:59 CST (2027-01-15 23:59 UTC).
+Status: **MVP — local Foundry tests 8/8 PASS (re-verified 2026-12-31) · deployed to BSC testnet 2026-12-31 (`AgentCap 0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0`) · web preview still local simulation (no live on-chain demo yet) · not yet submitted.** Deadline: 2027-01-16 07:59 CST (2027-01-15 23:59 UTC).
 
 | Deliverable | Status |
 |---|---|
 | Smart contract + Foundry tests | ✅ `src/AgentCap.sol`, `forge test` 8/8 PASS |
 | Public codebase (this repo) | ✅ pushed 2026-12-31 |
-| BSC testnet (chain 97) deployment | ❌ not deployed — needs a funded testnet key + signature (tBNB only, zero real money) |
+| BSC testnet (chain 97) deployment | ✅ deployed 2026-12-31 07:29:54 UTC — [`AgentCap 0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0`](https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0) · [deploy tx `0x96ac018b…bbdf1`](https://testnet.bscscan.com/tx/0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1) (block 151645178) |
 | Live web demo on the deployed contract | ❌ `web/` is a clearly-labelled **local simulation**; the real relayer path in `web/fhevm.js` is a stub |
 | 3-minute video pitch | ❌ not recorded |
 | X thread / article introducing the project | ❌ not posted |
@@ -96,7 +96,7 @@ agentcap/
 │  ├─ interfaces/IConfidentialERC20.sol   # minimal ERC-7984 interface (cUSDCMock-compatible)
 │  └─ mocks/MockCUSDCTest.sol      # TEST-ONLY ERC-7984-like token for Foundry tests
 ├─ test/AgentCap.t.sol             # 8 Foundry tests (all passing)
-├─ script/Deploy.s.sol             # BSC testnet (97) deploy script — NOT executed
+├─ script/Deploy.s.sol             # BSC testnet (97) deploy script — executed 2026-12-31
 ├─ LICENSE                         # MIT
 ├─ web/
 │  ├─ index.html                   # 3-panel demo (Owner / Agent / Chain Watcher)
@@ -217,28 +217,41 @@ Optional: **Publish Audit (irreversible)** makes remaining $50 publicly decrypta
 | 5 | **Unaudited testnet MVP** — no audit, local mock token for tests, testnet only, zero real money | Small single-contract surface (no proxy, immutable `token`/`owner`), 8 Foundry tests covering core flow, ACL, access control, boundary, audit and event uniformity. Do not use with real funds before audit. |
 | 6 | **Frontend is currently local simulation** — until testnet deployment (D5), wallet encryption/user-decrypt is not live | Clear `Local Simulation · Testnet Deployment Pending` label; real Relayer SDK wiring isolated in `web/fhevm.js` for chain 97 / `cUSDCMock` / `https://relayer.testnet.zama.org` and ready to enable post-deployment. |
 
-### Further caveats before testnet deployment
+### Further caveats (testnet deployment done 2026-12-31 — live demo flow still unexercised)
 
 - `setBudget` needs the owner to hold `cUSDCMock`: mint `USDCMock` → approve wrappers registry → wrap to `cUSDCMock` → `cUSDCMock.setOperator(agentCap, until)`. That wrap flow has **not** been exercised on testnet yet.
-- No testnet address/tx exists yet; `web/fhevm.js` real path (`createInstance` / `userDecrypt`) is unverified against the live relayer until deployment.
+- The contract is deployed (`0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0`, owner `0x533C87207f83926afe136eE3464C2a63f87d14DC`), but **no on-chain call has been made yet** — `web/fhevm.js` real path (`createInstance` / `userDecrypt`) is still unverified against the live relayer, and the deployed contract's `paymentCount` is 0.
 - Testnet config table: see `web/index.html` / `web/fhevm.js` (`chain 97`, `gatewayChainId 10901`, ACL `0x9Adac…ac36`, KMS `0x1F7C…cdcB`, InputVerifier `0xDd37…c424`, `cUSDCMock 0xbD87…9e78`, `USDCMock 0xF468…24DC`, registry `0x84c5…Db43`).
 - HackQuest submission requires repo + live app + X post + video pitch; none of those have been published/submitted. HackQuest ToS mentions possible KYC/sanctions screening on prize distribution; Zama prize is paid in cUSDT.
 
-## Deploy to BSC testnet (NOT executed — requires a funded testnet key + explicit approval)
+## Deploy to BSC testnet (executed 2026-12-31)
+
+**Deployment record** — BSC testnet (chain id 97), 2026-12-31 15:29:54 CST (07:29:54 UTC):
+
+| Field | Value |
+|---|---|
+| AgentCap contract | `0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0` · <https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0> |
+| Deploy tx | `0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1` · <https://testnet.bscscan.com/tx/0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1> |
+| Block / status | 151645178 · success · 1,329,215 gas @ 0.1 gwei (legacy) = 0.0001329215 tBNB |
+| Deployer = owner | `0x533C87207f83926afe136eE3464C2a63f87d14DC` (fresh dedicated testnet key, tBNB from the BNB Chain Telegram support bot — zero mainnet funds) |
+| Constructor args | `token = 0xbD875FBC6048461f703691793049Da082CeF9e78` (official cUSDCMock), `owner = deployer` |
+| On-chain check | `owner()` → `0x533C…14DC`, `token()` → `0xbD87…9e78`, `paymentCount()` → 0 |
 
 ```bash
 cd agentcap
 export PRIVATE_KEY=0x<deployer key>       # read from env only; never commit
 export OWNER=0x<owner address>            # optional, defaults to deployer
+# BSC testnet RPC rejects the EIP-1559 estimate (tip 1 wei < min 0.1 gwei); use legacy gas:
 forge script script/Deploy.s.sol \
-  --rpc-url https://bsc-testnet-dataseed.bnbchain.org --broadcast
+  --rpc-url https://bsc-testnet-dataseed.bnbchain.org \
+  --broadcast --legacy --gas-price 100000000
 ```
 
-The script asserts chain id 97 and deploys `new AgentCap(cUSDCMock, owner)` with the official testnet `cUSDCMock`.
+The script asserts chain id 97 and deploys `new AgentCap(cUSDCMock, owner)` with the official testnet `cUSDCMock`. The deployment transaction has been mined; the wrap + `setOperator` + 3-pay flow on-chain is the remaining step.
 
 ## Next steps (post-MVP)
 
-1. BSC testnet deployment: fund a deployer with tBNB (faucet), run `script/Deploy.s.sol`, wrap `USDCMock → cUSDCMock`, `setOperator(AgentCap, until)`, then run the 3-pay demo and capture tx hashes.
+1. ~~BSC testnet deployment~~ ✅ done 2026-12-31 — remaining on-chain work: wrap `USDCMock → cUSDCMock`, `setOperator(AgentCap, until)`, then run the 3-pay demo and capture tx hashes.
 2. Deploy a live web demo against the deployed address: enable the real relayer wiring in `web/fhevm.js` (bundle `@zama-fhe/relayer-sdk` + ethers v6) and verify `encrypt` + `userDecrypt` against chain 97; host it (static site).
 3. Optional `topUp(agent, encAmount, proof)` with `FHE.add(budget, moved)`.
 4. Multi-token budgets per agent slot.
