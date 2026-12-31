@@ -237,7 +237,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .btn:hover:not(:disabled) { border-color: var(--accent); background: #16203b; }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: 0.42; cursor: not-allowed; }
-.btn .sub { font-size: 11px; font-weight: 500; color: var(--mute); margin: 0; }
+.btn .sub { display: block; font-size: 11px; font-weight: 500; color: var(--mute); margin: 1px 0 0; }
 .btn .arrow { color: var(--dim); font-family: var(--mono); font-size: 12px; }
 .btn.primary { background: linear-gradient(135deg, #6d4dff, #5637d8); border-color: #7c5cff; }
 .btn.primary:hover:not(:disabled) { background: linear-gradient(135deg, #7d60ff, #6241ea); }
@@ -295,7 +295,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 
 .watcher-foot { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 9px 11px; font-size: 12px; color: var(--mute); }
 .watcher-foot b { color: var(--txt); }
-.acl-result { font-family: var(--mono); font-size: 11px; word-break: break-all; border-radius: 9px; padding: 8px 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }
+.acl-result { font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; border-radius: 9px; padding: 8px 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }
 .acl-result.denied { color: var(--danger); border-color: rgba(255, 107, 122, 0.4); background: var(--danger-soft); }
 .acl-result.public { color: var(--ok); border-color: rgba(53, 208, 138, 0.4); background: var(--ok-soft); }
 
