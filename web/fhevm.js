@@ -1,34 +1,30 @@
 /*
- * AgentCap — real Zama FHEVM Relayer SDK wiring (BNB Smart Chain testnet, chain id 97)
- * =====================================================================================
- * STATUS: SEPARATED STUB — NOT USED BY THE LOCAL SIMULATION.
+ * AgentCap — live BSC testnet wiring (Zama FHEVM 0.14.9, chain id 97)
+ * ====================================================================
+ * STATUS: LIVE.  AgentCap is deployed on BNB Smart Chain testnet at
+ *   0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0
+ * (deploy tx 0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1).
  *
- * The three-panel demo in index.html runs entirely in local simulation mode
- * ("Local Simulation · Testnet Deployment Pending") until AgentCap is deployed to
- * BSC testnet (step D5 of the plan). This file is the drop-in wiring for the real path:
- * the browser encrypts `externalEuint64` inputs with the Zama relayer and user-decrypts
- * `euint64` / `ebool` handles with an EIP-712 signature, exactly as the contract expects.
+ * This module talks to the real Zama relayer (@zama-fhe/sdk 3.9.2, bundled in
+ * web/vendor/agentcap-sdk.bundle.js) through the visitor's EIP-1193 wallet:
+ *   encrypt euint64 inputs -> setBudget / pay / publishAudit
+ *   user-decrypt handles (EIP-712 signed, off-chain) -> budget / spent / remaining / ok flags
+ *   public-decrypt after publishAudit
  *
- * Verified BSC testnet configuration (Zama docs / @zama-fhe/sdk bscTestnet preset, 2026-12-28):
+ * Read-only state (handles, paymentCount, isFunded, isAudited) needs no wallet.
+ * The three-panel simulation in app.js is a separate, clearly-labelled mirror of the
+ * same contract logic; it is never mixed with live chain state.
+ *
+ * Verified BSC testnet configuration (Zama docs + @zama-fhe/sdk bscTestnet preset, 2026-12-31):
  *   chainId 97 · gatewayChainId 10901 · relayer https://relayer.testnet.zama.org
  *   ACL            0x9Adac873Ae2f737AF011f0778305Cff0B220ac36
  *   KMS verifier   0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB
  *   Input verifier 0xDd378841F0125656b97818d9d371e1027Df4c424
- *   FHEVM executor 0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08
- *   Gateway EIP-712 decryption     0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478
- *   Gateway EIP-712 input verify   0x483b9dE06E4E4C7D35CCf5837A1668487406D955
+ *   verifyingContractAddressDecryption          0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478
+ *   verifyingContractAddressInputVerification   0x483b9dE06E4E4C7D35CCf5837A1668487406D955
  *   cUSDCMock (ERC-7984)           0xbD875FBC6048461f703691793049Da082CeF9e78
- *   USDCMock (underlying)          0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC
+ *   USDCMock (underlying, 6 dec)   0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC
  *   Wrappers registry              0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43
- *
- * To go live after testnet deployment:
- *   1. Deploy AgentCap (script/Deploy.s.sol) and set config.contractAddress below
- *      (or window.AGENTCAP_CONTRACT_ADDRESS before this script loads).
- *   2. Bundle `@zama-fhe/relayer-sdk` (which exposes `createInstance`) and expose it as
- *      `window.FhevmRelayerSdk`; load `ethers` v6 as `window.ethers`.
- *   3. Connect a wallet on chain 97 (0x61) and flip config.realTestnetReady = true.
- * Note: the newer `@zama-fhe/sdk` has a ready-made `bscTestnet` chain preset (`@zama-fhe/sdk/chains`)
- *       if you migrate from the legacy `@zama-fhe/relayer-sdk` API used below.
  */
 (function (global) {
   "use strict";
@@ -50,54 +46,147 @@
     cUSDCMock: "0xbD875FBC6048461f703691793049Da082CeF9e78",
     usdcMock: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
     wrappersRegistry: "0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43",
-    // Shared Zama testnet gateway + Sepolia key-verification chain (used by the newer SDK preset).
     keyVerificationChainId: 11155111,
+    // Deployed AgentCap (2026-12-31 07:29:54 UTC, block 151645178)
+    agentCap: "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+    deployTx: "0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1",
+    owner: "0x533C87207f83926afe136eE3464C2a63f87d14DC",
+    // The agent wallet funded in the 2026-12-31 live rehearsal (budget 500 -> spent 450 -> remaining 50)
+    demoAgent: "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+    vendors: Object.freeze({
+      vendorA: "0x0EAc32805896195696AE41280B04C49f835AdD3B",
+      vendorB: "0x970aC38f5b84e1144d4f9Ce2bdB074a182a651Ed",
+      vendorC: "0x3e2A12FD2EdF39A25bA0f29516e35147e9c8C9C3",
+    }),
+    // legacy gas: BSC testnet rejects the default 1-wei EIP-1559 tip ("minimum needed 100000000")
+    gasPrice: 100000000n,
+    unit: 1000000n, // cUSDCMock has 6 decimals
   });
 
-  // ABI types for encrypted handles are bytes32 (externalEuint64 / euint64 / ebool all wrap bytes32).
+  var USDC_ABI = [
+    { type: "function", name: "mint", stateMutability: "nonpayable", inputs: [{ name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [] },
+    { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "bool" }] },
+    { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
+    { type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "owner", type: "address" }, { name: "spender", type: "address" }], outputs: [{ type: "uint256" }] },
+  ];
+
+  var CUSDC_ABI = [
+    { type: "function", name: "wrap", stateMutability: "nonpayable", inputs: [{ name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "bytes32" }] },
+    { type: "function", name: "setOperator", stateMutability: "nonpayable", inputs: [{ name: "operator", type: "address" }, { name: "until", type: "uint48" }], outputs: [] },
+    { type: "function", name: "isOperator", stateMutability: "view", inputs: [{ name: "owner", type: "address" }, { name: "operator", type: "address" }], outputs: [{ type: "bool" }] },
+    { type: "function", name: "confidentialBalanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "bytes32" }] },
+    { type: "function", name: "underlying", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+    { type: "function", name: "rate", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  ];
+
   var AGENTCAP_ABI = [
-    "function token() view returns (address)",
-    "function owner() view returns (address)",
-    "function paymentCount() view returns (uint256)",
-    "function isFunded(address agent) view returns (bool)",
-    "function isAudited(address agent) view returns (bool)",
-    "function budgetOf(address agent) view returns (bytes32)",
-    "function spentOf(address agent) view returns (bytes32)",
-    "function remainingOf(address agent) view returns (bytes32)",
-    "function paymentOkOf(uint256 paymentId) view returns (bytes32)",
-    "function paymentAgentOf(uint256 paymentId) view returns (address)",
-    "function paymentVendorOf(uint256 paymentId) view returns (address)",
-    "function setBudget(address agent, bytes32 encBudget, bytes inputProof)",
-    "function pay(address vendor, bytes32 encAmount, bytes inputProof) returns (uint256)",
-    "function publishAudit(address agent)",
-    "event BudgetSet(address indexed agent, bytes32 budgetHandle)",
-    "event PaymentAttempt(uint256 indexed paymentId, address indexed agent, address indexed vendor)",
-    "event AuditPublished(address indexed agent, bytes32 remainingHandle)",
+    { type: "function", name: "token", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+    { type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+    { type: "function", name: "paymentCount", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+    { type: "function", name: "isFunded", stateMutability: "view", inputs: [{ name: "agent", type: "address" }], outputs: [{ type: "bool" }] },
+    { type: "function", name: "isAudited", stateMutability: "view", inputs: [{ name: "agent", type: "address" }], outputs: [{ type: "bool" }] },
+    { type: "function", name: "budgetOf", stateMutability: "view", inputs: [{ name: "agent", type: "address" }], outputs: [{ type: "bytes32" }] },
+    { type: "function", name: "spentOf", stateMutability: "view", inputs: [{ name: "agent", type: "address" }], outputs: [{ type: "bytes32" }] },
+    { type: "function", name: "remainingOf", stateMutability: "view", inputs: [{ name: "agent", type: "address" }], outputs: [{ type: "bytes32" }] },
+    { type: "function", name: "paymentOkOf", stateMutability: "view", inputs: [{ name: "paymentId", type: "uint256" }], outputs: [{ type: "bytes32" }] },
+    { type: "function", name: "paymentAgentOf", stateMutability: "view", inputs: [{ name: "paymentId", type: "uint256" }], outputs: [{ type: "address" }] },
+    { type: "function", name: "paymentVendorOf", stateMutability: "view", inputs: [{ name: "paymentId", type: "uint256" }], outputs: [{ type: "address" }] },
+    { type: "function", name: "setBudget", stateMutability: "nonpayable", inputs: [{ name: "agent", type: "address" }, { name: "encBudget", type: "bytes32" }, { name: "inputProof", type: "bytes" }], outputs: [] },
+    { type: "function", name: "pay", stateMutability: "nonpayable", inputs: [{ name: "vendor", type: "address" }, { name: "encAmount", type: "bytes32" }, { name: "inputProof", type: "bytes" }], outputs: [{ name: "paymentId", type: "uint256" }] },
+    { type: "function", name: "publishAudit", stateMutability: "nonpayable", inputs: [{ name: "agent", type: "address" }], outputs: [] },
+    { type: "event", name: "BudgetSet", inputs: [{ name: "agent", type: "address", indexed: true }, { name: "budgetHandle", type: "bytes32", indexed: false }] },
+    { type: "event", name: "PaymentAttempt", inputs: [{ name: "paymentId", type: "uint256", indexed: true }, { name: "agent", type: "address", indexed: true }, { name: "vendor", type: "address", indexed: true }] },
+    { type: "event", name: "AuditPublished", inputs: [{ name: "agent", type: "address", indexed: true }, { name: "remainingHandle", type: "bytes32", indexed: false }] },
   ];
 
   var config = {
     chain: BSC_TESTNET,
-    // Set after `forge script script/Deploy.s.sol --broadcast` (step D5, not done yet).
-    contractAddress: global.AGENTCAP_CONTRACT_ADDRESS || null,
-    realTestnetReady: false,
+    contractAddress: BSC_TESTNET.agentCap,
+    sdkUrl: "./vendor/agentcap-sdk.bundle.js",
+    sdkVersion: "@zama-fhe/sdk 3.9.2 (viem bundled)",
   };
 
-  function getStatus() {
-    var blockers = [];
-    if (!config.contractAddress) blockers.push("AgentCap is not deployed to BSC testnet yet");
-    if (!global.FhevmRelayerSdk || typeof global.FhevmRelayerSdk.createInstance !== "function") {
-      blockers.push("Relayer SDK bundle (@zama-fhe/relayer-sdk createInstance) is not loaded");
+  var state = {
+    sdkPromise: null,
+    sdk: null,
+    account: null,
+    walletClient: null,
+    publicClient: null,
+    viemChain: null,
+  };
+
+  // ---------------------------------------------------------------------------
+  // SDK bundle (lazy-loaded: 6 MB minified, never blocks first paint)
+  // ---------------------------------------------------------------------------
+
+  function loadSdk() {
+    if (global.AgentCapSdk && global.AgentCapSdk.ZamaSDK && global.AgentCapSdk.viem) {
+      return Promise.resolve(global.AgentCapSdk);
     }
-    if (!global.ethers) blockers.push("ethers v6 is not loaded");
-    if (!global.ethereum) blockers.push("No EIP-1193 wallet (window.ethereum) found");
+    if (!state.sdkPromise) {
+      state.sdkPromise = new Promise(function (resolve, reject) {
+        if (typeof document === "undefined") {
+          reject(new Error("SDK bundle missing (no document to load " + config.sdkUrl + ")"));
+          return;
+        }
+        var s = document.createElement("script");
+        s.src = config.sdkUrl;
+        s.async = true;
+        s.onload = function () {
+          if (global.AgentCapSdk && global.AgentCapSdk.ZamaSDK) resolve(global.AgentCapSdk);
+          else reject(new Error("SDK bundle loaded but window.AgentCapSdk is missing"));
+        };
+        s.onerror = function () { reject(new Error("Failed to load " + config.sdkUrl)); };
+        document.head.appendChild(s);
+      });
+    }
+    return state.sdkPromise;
+  }
+
+  function viemChain(S) {
+    if (!state.viemChain) {
+      state.viemChain = S.viem.defineChain({
+        id: BSC_TESTNET.chainId,
+        name: BSC_TESTNET.chainName,
+        nativeCurrency: { name: "Test BNB", symbol: "tBNB", decimals: 18 },
+        rpcUrls: { default: { http: [BSC_TESTNET.rpcUrl] } },
+        blockExplorers: { default: { name: "BscScan (testnet)", url: BSC_TESTNET.explorer } },
+        testnet: true,
+      });
+    }
+    return state.viemChain;
+  }
+
+  async function getPublicClient() {
+    if (!state.publicClient) {
+      var S = await loadSdk();
+      state.publicClient = S.viem.createPublicClient({ chain: viemChain(S), transport: S.viem.http(BSC_TESTNET.rpcUrl) });
+    }
+    return state.publicClient;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Status / describe
+  // ---------------------------------------------------------------------------
+
+  function getStatus() {
+    var sdkLoaded = !!(global.AgentCapSdk && global.AgentCapSdk.ZamaSDK);
+    var blockers = [];
+    if (!config.contractAddress) blockers.push("AgentCap contract address is not configured");
+    if (!sdkLoaded) blockers.push("browser SDK bundle not loaded yet (lazy-loads on first live action)");
+    if (!global.ethereum) blockers.push("no EIP-1193 wallet (window.ethereum) — live read-only state works, live transactions need a wallet");
     return {
-      mode: "local-simulation",
-      label: "Local Simulation · Testnet Deployment Pending",
+      mode: "live-testnet",
+      label: "Live · BSC Testnet (chain 97)",
       chainId: BSC_TESTNET.chainId,
       relayerUrl: BSC_TESTNET.relayerUrl,
       cUSDCMock: BSC_TESTNET.cUSDCMock,
       contractAddress: config.contractAddress,
-      realTestnetReady: config.realTestnetReady && blockers.length === 0,
+      sdkLoaded: sdkLoaded,
+      walletAvailable: !!global.ethereum,
+      connected: state.account,
+      role: state.role || null,
+      liveReady: !!config.contractAddress,
       blockers: blockers,
     };
   }
@@ -105,21 +194,24 @@
   function describeConfig() {
     var s = getStatus();
     return [
-      "AgentCap FHEVM wiring stub (web/fhevm.js)",
-      "status: " + s.label,
+      "AgentCap live testnet wiring (web/fhevm.js)",
+      "status: " + s.label + (s.sdkLoaded ? " · SDK loaded" : " · SDK lazy (not loaded yet)"),
       "chainId: " + s.chainId + " · gatewayChainId: " + BSC_TESTNET.gatewayChainId,
       "relayer: " + s.relayerUrl,
-      "cUSDCMock: " + s.cUSDCMock,
-      "USDCMock: " + BSC_TESTNET.usdcMock,
+      "AgentCap contract: " + s.contractAddress + " (" + BSC_TESTNET.explorer + "/address/" + s.contractAddress + ")",
+      "deploy tx: " + BSC_TESTNET.deployTx,
+      "owner: " + BSC_TESTNET.owner,
+      "demo agent (rehearsal): " + BSC_TESTNET.demoAgent,
+      "cUSDCMock: " + s.cUSDCMock + " · USDCMock: " + BSC_TESTNET.usdcMock,
       "wrappers registry: " + BSC_TESTNET.wrappersRegistry,
-      "AgentCap contract: " + (s.contractAddress || "— pending deploy"),
-      "real testnet ready: " + (s.realTestnetReady ? "yes" : "no"),
+      "SDK bundle: " + config.sdkUrl + " · " + config.sdkVersion,
+      "wallet: " + (s.walletAvailable ? "EIP-1193 provider detected" : "none") + (s.connected ? " · connected " + s.connected : ""),
       "blockers: " + (s.blockers.length ? s.blockers.join("; ") : "none"),
     ].join("\n");
   }
 
   // ---------------------------------------------------------------------------
-  // Wallet / relayer helpers
+  // Wallet
   // ---------------------------------------------------------------------------
 
   function request(method, params) {
@@ -128,11 +220,11 @@
   }
 
   async function ensureBscTestnet() {
-    if (!global.ethereum) throw new Error("No EIP-1193 wallet (window.ethereum) found");
     try {
       await request("wallet_switchEthereumChain", [{ chainId: BSC_TESTNET.chainIdHex }]);
     } catch (err) {
-      if (err && err.code === 4902) {
+      var code = err && err.code;
+      if (code === 4902 || (err && /Unrecognized chain/i.test(String(err.message || "")))) {
         await request("wallet_addEthereumChain", [{
           chainId: BSC_TESTNET.chainIdHex,
           chainName: BSC_TESTNET.chainName,
@@ -146,184 +238,245 @@
     }
   }
 
-  async function createFhevmInstance() {
+  async function connectWallet() {
+    var S = await loadSdk();
     await ensureBscTestnet();
-    var sdk = global.FhevmRelayerSdk;
-    if (!sdk || typeof sdk.createInstance !== "function") {
-      throw new Error(
-        "Relayer SDK not loaded: bundle @zama-fhe/relayer-sdk (createInstance) and expose it as window.FhevmRelayerSdk."
-      );
-    }
-    // Legacy @zama-fhe/relayer-sdk FhevmInstanceConfig (see docs/initialization.md).
-    return sdk.createInstance({
-      aclContractAddress: BSC_TESTNET.aclContractAddress,
-      kmsContractAddress: BSC_TESTNET.kmsContractAddress,
-      inputVerifierContractAddress: BSC_TESTNET.inputVerifierContractAddress,
-      verifyingContractAddressDecryption: BSC_TESTNET.verifyingContractAddressDecryption,
-      verifyingContractAddressInputVerification: BSC_TESTNET.verifyingContractAddressInputVerification,
-      chainId: BSC_TESTNET.chainId,
-      gatewayChainId: BSC_TESTNET.gatewayChainId,
-      network: global.ethereum, // EIP-1193 provider
-      relayerUrl: BSC_TESTNET.relayerUrl,
+    var accounts = await request("eth_requestAccounts");
+    if (!accounts || !accounts.length) throw new Error("Wallet returned no accounts");
+    var account = accounts[0];
+    state.account = account;
+    state.publicClient = await getPublicClient();
+    state.walletClient = S.viem.createWalletClient({
+      account: account,
+      chain: viemChain(S),
+      transport: S.viem.custom(global.ethereum),
     });
+    state.sdk = null;
+    return { address: account };
   }
 
-  function toBytes32Hex(bytesLike) {
-    var hex = Array.prototype.map
-      .call(bytesLike, function (b) { return (b & 0xff).toString(16).padStart(2, "0"); })
-      .join("");
-    return "0x" + hex.padStart(64, "0").slice(-64);
-  }
-
-  function toHex(bytesLike) {
-    return "0x" + Array.prototype.map
-      .call(bytesLike, function (b) { return (b & 0xff).toString(16).padStart(2, "0"); })
-      .join("");
-  }
-
-  function requireContract() {
-    if (!config.contractAddress) {
-      throw new Error("AgentCap contract address is not configured (testnet deployment pending).");
-    }
-    return config.contractAddress;
-  }
-
-  function contractAt(address, runner) {
-    if (!global.ethers) throw new Error("ethers v6 is not loaded (expose it as window.ethers).");
-    return new global.ethers.Contract(address, AGENTCAP_ABI, runner);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Encrypt an input with the relayer: externalEuint64 handle + ZK input proof
-  // ---------------------------------------------------------------------------
-
-  async function encryptUint64(instance, contractAddress, userAddress, amount) {
-    var buffer = instance.createEncryptedInput(contractAddress, userAddress);
-    buffer.add64(BigInt(amount));
-    var ciphertexts = await buffer.encrypt(); // { handles: Uint8Array[], inputProof: Uint8Array }
-    return { handle: toBytes32Hex(ciphertexts.handles[0]), inputProof: toHex(ciphertexts.inputProof) };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Owner flow
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Owner must first have cUSDCMock balance and have called
-   *   cUSDCMock.setOperator(agentCapAddress, until)
-   * on the token, then this encrypts the budget and calls setBudget(agent, enc, proof).
-   * (Before the first budget, mint USDCMock and wrap it into cUSDCMock via the wrappers registry.)
-   */
-  async function sendSetBudget(instance, signer, contractAddress, agent, amount) {
-    var address = contractAddress || requireContract();
-    var user = await signer.getAddress();
-    var enc = await encryptUint64(instance, address, user, amount);
-    var cap = contractAt(address, signer);
-    var tx = await cap.setBudget(agent, enc.handle, enc.inputProof);
-    return { hash: tx.hash, tx: tx, handle: enc.handle };
-  }
-
-  async function publishAudit(signer, contractAddress, agent) {
-    var address = contractAddress || requireContract();
-    var cap = contractAt(address, signer);
-    var tx = await cap.publishAudit(agent);
-    return { hash: tx.hash, tx: tx };
-  }
-
-  /**
-   * User-decrypt handles the signer is allowed to read (owner: budget/spent/remaining;
-   * agent or owner: paymentOkOf). Returns a map handle -> bigint/string.
-   */
-  async function decryptHandles(instance, signer, contractAddress, handles) {
-    var address = contractAddress || requireContract();
-    var user = await signer.getAddress();
-    var keypair = instance.generateKeypair();
-    var handleContractPairs = handles.map(function (h) {
-      return { handle: h, contractAddress: address };
+  async function createFhevmInstance() {
+    if (!state.account || !state.walletClient) throw new Error("Connect a wallet first");
+    var S = await loadSdk();
+    var fheChain = Object.assign({}, S.bscTestnet, { network: BSC_TESTNET.rpcUrl });
+    var cfg = S.createConfig({
+      chains: [fheChain],
+      publicClient: await getPublicClient(),
+      walletClient: state.walletClient,
+      // GitHub Pages cannot send COOP/COEP headers, so the TFHE pool degrades to single-thread;
+      // encrypting on the calling thread avoids needing a separate worker script.
+      relayers: { [fheChain.id]: S.web({ offloadEncrypt: false }) },
     });
-    var startTimeStamp = Math.floor(Date.now() / 1000).toString();
-    var durationDays = "10";
-    var contractAddresses = [address];
-    var eip712 = instance.createEIP712(keypair.publicKey, contractAddresses, startTimeStamp, durationDays);
-    var signTypedData = signer.signTypedData ? signer.signTypedData.bind(signer) : signer._signTypedData.bind(signer);
-    var signature = await signTypedData(
-      eip712.domain,
-      { UserDecryptRequestVerification: eip712.types.UserDecryptRequestVerification },
-      eip712.message
-    );
-    var result = await instance.userDecrypt(
-      handleContractPairs,
-      keypair.privateKey,
-      keypair.publicKey,
-      signature.replace("0x", ""),
-      contractAddresses,
-      user,
-      startTimeStamp,
-      durationDays
-    );
+    state.sdk = new S.ZamaSDK(cfg);
+    return state.sdk;
+  }
+
+  async function getSdk() {
+    if (!state.sdk) await createFhevmInstance();
+    return state.sdk;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reads (no wallet, no SDK crypto — plain eth_call)
+  // ---------------------------------------------------------------------------
+
+  async function readLiveState(agent) {
+    var pc = await getPublicClient();
+    var a = agent || BSC_TESTNET.demoAgent;
+    var r = function (address, abi, functionName, args) {
+      return pc.readContract({ address: address, abi: abi, functionName: functionName, args: args || [] });
+    };
     var out = {};
-    handles.forEach(function (h) { out[h] = result[h]; });
+    out.chainId = await pc.getChainId();
+    out.blockNumber = await pc.getBlockNumber();
+    out.codePresent = (await pc.getCode({ address: BSC_TESTNET.agentCap })) !== "0x";
+    out.owner = await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "owner");
+    out.token = await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "token");
+    out.paymentCount = await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "paymentCount");
+    out.agent = a;
+    out.isFunded = await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "isFunded", [a]);
+    out.isAudited = await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "isAudited", [a]);
+    out.budgetHandle = await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "budgetOf", [a]);
+    out.spentHandle = await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "spentOf", [a]);
+    out.remainingHandle = await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "remainingOf", [a]);
+    out.isOperatorOwnerAgentCap = await r(BSC_TESTNET.cUSDCMock, CUSDC_ABI, "isOperator", [BSC_TESTNET.owner, BSC_TESTNET.agentCap]);
+    out.usdcBalanceOfOwner = await r(BSC_TESTNET.usdcMock, USDC_ABI, "balanceOf", [BSC_TESTNET.owner]);
+    out.cUsdcOwnerBalanceHandle = await r(BSC_TESTNET.cUSDCMock, CUSDC_ABI, "confidentialBalanceOf", [BSC_TESTNET.owner]);
+    out.cUsdcAgentBalanceHandle = await r(BSC_TESTNET.cUSDCMock, CUSDC_ABI, "confidentialBalanceOf", [a]);
+    out.payments = [];
+    var n = Number(out.paymentCount);
+    for (var i = 1; i <= n; i++) {
+      out.payments.push({
+        id: i,
+        agent: await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "paymentAgentOf", [BigInt(i)]),
+        vendor: await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "paymentVendorOf", [BigInt(i)]),
+        okHandle: await r(BSC_TESTNET.agentCap, AGENTCAP_ABI, "paymentOkOf", [BigInt(i)]),
+      });
+    }
     return out;
   }
 
-  /** Anyone can decrypt a handle that publishAudit made publicly decryptable. */
-  async function publicDecrypt(instance, handle) {
-    var result = await instance.publicDecrypt([handle]);
-    return result[handle];
-  }
-
-  // ---------------------------------------------------------------------------
-  // Agent flow
-  // ---------------------------------------------------------------------------
-
-  async function sendPay(instance, signer, contractAddress, vendor, amount) {
-    var address = contractAddress || requireContract();
-    var user = await signer.getAddress();
-    var enc = await encryptUint64(instance, address, user, amount);
-    var cap = contractAt(address, signer);
-    var tx = await cap.pay(vendor, enc.handle, enc.inputProof);
-    return { hash: tx.hash, tx: tx, handle: enc.handle };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Reads (views return 32-byte handles only — never plaintext)
-  // ---------------------------------------------------------------------------
-
-  async function readEncryptedState(provider, contractAddress, agent) {
-    var address = contractAddress || requireContract();
-    var cap = contractAt(address, provider);
-    var results = await Promise.all([
-      cap.isFunded(agent),
-      cap.isAudited(agent),
-      cap.paymentCount(),
-      cap.budgetOf(agent),
-      cap.spentOf(agent),
-      cap.remainingOf(agent),
-    ]);
+  async function readEncryptedState(agent) {
+    var s = await readLiveState(agent);
     return {
-      funded: results[0],
-      audited: results[1],
-      paymentCount: Number(results[2]),
-      budgetHandle: results[3],
-      spentHandle: results[4],
-      remainingHandle: results[5],
+      funded: s.isFunded,
+      audited: s.isAudited,
+      paymentCount: s.paymentCount,
+      budgetHandle: s.budgetHandle,
+      spentHandle: s.spentHandle,
+      remainingHandle: s.remainingHandle,
+      payments: s.payments,
     };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Writes (connected wallet, legacy 0.1 gwei gas, 130% estimate)
+  // ---------------------------------------------------------------------------
+
+  async function sendTx(label, req) {
+    if (!state.account || !state.walletClient) throw new Error("Connect a wallet first");
+    var S = await loadSdk();
+    var pc = await getPublicClient();
+    var estimate;
+    try {
+      estimate = await pc.estimateContractGas(Object.assign({ account: state.account }, req));
+    } catch (e) {
+      throw new Error(label + ": gas estimation reverted — " + (e.shortMessage || e.message));
+    }
+    var gas = (estimate * 130n) / 100n;
+    var hash = await state.walletClient.writeContract(Object.assign({}, req, {
+      account: state.account,
+      gas: gas,
+      gasPrice: BSC_TESTNET.gasPrice,
+    }));
+    var receipt = await pc.waitForTransactionReceipt({ hash: hash, timeout: 120000 });
+    if (receipt.status !== "success") throw new Error(label + " reverted in tx " + hash);
+    return {
+      hash: hash,
+      explorer: BSC_TESTNET.explorer + "/tx/" + hash,
+      blockNumber: receipt.blockNumber.toString(),
+      gasUsed: receipt.gasUsed.toString(),
+    };
+  }
+
+  async function encrypt64(sdk, contractAddress, userAddress, amount) {
+    var res = await sdk.encrypt({
+      values: [{ value: BigInt(amount), type: "euint64" }],
+      contractAddress: contractAddress,
+      userAddress: userAddress,
+    });
+    return { handle: res.encryptedValues[0], inputProof: res.inputProof };
+  }
+
+  async function txUsdcMint(amount6) {
+    return sendTx("mint", { address: BSC_TESTNET.usdcMock, abi: USDC_ABI, functionName: "mint", args: [state.account, amount6] });
+  }
+  async function txUsdcApprove(amount6) {
+    return sendTx("approve", { address: BSC_TESTNET.usdcMock, abi: USDC_ABI, functionName: "approve", args: [BSC_TESTNET.cUSDCMock, amount6] });
+  }
+  async function txCusdcWrap(amount6) {
+    return sendTx("wrap", { address: BSC_TESTNET.cUSDCMock, abi: CUSDC_ABI, functionName: "wrap", args: [state.account, amount6] });
+  }
+  async function txCusdcSetOperator(untilUnix) {
+    return sendTx("setOperator", { address: BSC_TESTNET.cUSDCMock, abi: CUSDC_ABI, functionName: "setOperator", args: [BSC_TESTNET.agentCap, untilUnix] });
+  }
+  async function txSetBudget(agent, amount6) {
+    var sdk = await getSdk();
+    var enc = await encrypt64(sdk, BSC_TESTNET.agentCap, state.account, amount6);
+    var r = await sendTx("setBudget", { address: BSC_TESTNET.agentCap, abi: AGENTCAP_ABI, functionName: "setBudget", args: [agent, enc.handle, enc.inputProof] });
+    r.encHandle = enc.handle;
+    return r;
+  }
+  async function txPay(vendor, amount6) {
+    var sdk = await getSdk();
+    var enc = await encrypt64(sdk, BSC_TESTNET.agentCap, state.account, amount6);
+    var r = await sendTx("pay", { address: BSC_TESTNET.agentCap, abi: AGENTCAP_ABI, functionName: "pay", args: [vendor, enc.handle, enc.inputProof] });
+    r.encHandle = enc.handle;
+    return r;
+  }
+  async function txPublishAudit(agent) {
+    return sendTx("publishAudit", { address: BSC_TESTNET.agentCap, abi: AGENTCAP_ABI, functionName: "publishAudit", args: [agent] });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Decryption
+  // ---------------------------------------------------------------------------
+
+  function clearOf(map, handle) {
+    if (map[handle] !== undefined) return map[handle];
+    var lower = handle.toLowerCase();
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase() === lower) return map[keys[i]];
+    }
+    return undefined;
+  }
+
+  async function decryptHandles(sdk, contractAddress, handles) {
+    var clear = await sdk.decryption.decryptValues(handles.map(function (h) {
+      return { encryptedValue: h, contractAddress: contractAddress };
+    }));
+    var out = {};
+    handles.forEach(function (h) { out[h] = clearOf(clear, h); });
+    return out;
+  }
+
+  async function decryptPublic(sdk, handle) {
+    var res = await sdk.decryption.decryptPublicValues([handle]);
+    return clearOf(res.clearValues, handle);
+  }
+
+  async function decryptOwnerState(agent) {
+    var st = await readEncryptedState(agent);
+    var sdk = await getSdk();
+    var handles = [st.budgetHandle, st.spentHandle, st.remainingHandle];
+    var out = await decryptHandles(sdk, BSC_TESTNET.agentCap, handles);
+    return {
+      budget: out[st.budgetHandle],
+      spent: out[st.spentHandle],
+      remaining: out[st.remainingHandle],
+    };
+  }
+
+  async function decryptPaymentOk(paymentIds) {
+    var pc = await getPublicClient();
+    var handles = [];
+    for (var i = 0; i < paymentIds.length; i++) {
+      handles.push(await pc.readContract({ address: BSC_TESTNET.agentCap, abi: AGENTCAP_ABI, functionName: "paymentOkOf", args: [BigInt(paymentIds[i])] }));
+    }
+    var sdk = await getSdk();
+    var out = await decryptHandles(sdk, BSC_TESTNET.agentCap, handles);
+    return handles.map(function (h, idx) { return { id: paymentIds[idx], handle: h, ok: out[h] }; });
   }
 
   global.AgentCapFhevm = {
     BSC_TESTNET: BSC_TESTNET,
     AGENTCAP_ABI: AGENTCAP_ABI,
+    USDC_ABI: USDC_ABI,
+    CUSDC_ABI: CUSDC_ABI,
     config: config,
+    state: state,
     getStatus: getStatus,
     describeConfig: describeConfig,
+    loadSdk: loadSdk,
     ensureBscTestnet: ensureBscTestnet,
+    connectWallet: connectWallet,
     createFhevmInstance: createFhevmInstance,
-    encryptUint64: encryptUint64,
-    sendSetBudget: sendSetBudget,
-    publishAudit: publishAudit,
-    decryptHandles: decryptHandles,
-    publicDecrypt: publicDecrypt,
-    sendPay: sendPay,
+    getSdk: getSdk,
+    getPublicClient: getPublicClient,
+    readLiveState: readLiveState,
     readEncryptedState: readEncryptedState,
+    encryptUint64: encrypt64,
+    txUsdcMint: txUsdcMint,
+    txUsdcApprove: txUsdcApprove,
+    txCusdcWrap: txCusdcWrap,
+    txCusdcSetOperator: txCusdcSetOperator,
+    txSetBudget: txSetBudget,
+    txPay: txPay,
+    txPublishAudit: txPublishAudit,
+    decryptHandles: decryptHandles,
+    decryptPublic: decryptPublic,
+    decryptOwnerState: decryptOwnerState,
+    decryptPaymentOk: decryptPaymentOk,
   };
 })(typeof window !== "undefined" ? window : this);

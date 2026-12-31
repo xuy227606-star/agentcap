@@ -1,9 +1,10 @@
 /*
- * AgentCap — local simulation UI
- * ==============================
+ * AgentCap — simulation mode UI
+ * =============================
  * Interactive 3-panel demo (Owner / Agent / Chain Watcher) that mirrors the AgentCap.sol
- * contract logic in the browser while testnet deployment is pending. Every panel is labelled
- * "Local Simulation · Testnet Deployment Pending".
+ * contract logic in the browser. It is labelled "Simulation mode": local, no wallet, no
+ * network. The real BSC testnet contract (0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0) and
+ * real transactions live in the "Live on BSC testnet" section (live.js + fhevm.js).
  *
  * The FHE math simulated here (same as AgentCap.sol):
  *   setBudget: budget = moved (cUSDCMock.confidentialTransferFrom clamps to balance)
@@ -689,7 +690,7 @@
       logEl.textContent = "web/fhevm.js is not loaded.";
     }
     logEl.classList.add("show");
-    toast("Wiring stub loaded — BSC testnet deployment is still pending; local simulation stays active.");
+    toast("Live wiring status loaded — AgentCap is deployed on BSC testnet (chain 97); the simulation mirrors it.");
   });
 
   global.AgentCapSimEngine = {

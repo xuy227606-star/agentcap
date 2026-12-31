@@ -1,0 +1,167 @@
+{
+  "note": "Recorded on-chain rehearsal on BSC testnet (chain 97), 2026-12-31. Every entry is a real transaction; see explorer links.",
+  "runAt": "2026-12-31T07:39:59.868Z",
+  "contract": {
+    "AgentCap": "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+    "cUSDCMock": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "USDCMock": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"
+  },
+  "participants": {
+    "owner": "0x533C87207f83926afe136eE3464C2a63f87d14DC",
+    "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+    "vendorA": "0x0EAc32805896195696AE41280B04C49f835AdD3B",
+    "vendorB": "0x970aC38f5b84e1144d4f9Ce2bdB074a182a651Ed",
+    "vendorC": "0x3e2A12FD2EdF39A25bA0f29516e35147e9c8C9C3"
+  },
+  "units": "cUSDCMock has 6 decimals: 500 = 500,000,000 base units",
+  "steps": {
+    "usdc_mint_1000": {
+      "hash": "0xdd5cf7d4e7888b1b381a0e36bfef62adb3a67e9498ec45ebd777e531fe02c838",
+      "explorer": "https://testnet.bscscan.com/tx/0xdd5cf7d4e7888b1b381a0e36bfef62adb3a67e9498ec45ebd777e531fe02c838",
+      "blockNumber": "151645822",
+      "gasUsed": "52575",
+      "role": "owner",
+      "status": "success"
+    },
+    "usdc_approve_1000": {
+      "hash": "0x36215e823ac463ab55df0278ad864c47d7e551bf55d3be11f5410fec8e936326",
+      "explorer": "https://testnet.bscscan.com/tx/0x36215e823ac463ab55df0278ad864c47d7e551bf55d3be11f5410fec8e936326",
+      "blockNumber": "151645832",
+      "gasUsed": "46892",
+      "role": "owner",
+      "status": "success"
+    },
+    "cusdc_wrap_1000": {
+      "hash": "0x97eb5c1d8974a0c4a46ee519ade0d8d5f44f5ae78b58fb2778e6e47898900550",
+      "explorer": "https://testnet.bscscan.com/tx/0x97eb5c1d8974a0c4a46ee519ade0d8d5f44f5ae78b58fb2778e6e47898900550",
+      "blockNumber": "151645842",
+      "gasUsed": "374961",
+      "role": "owner",
+      "status": "success"
+    },
+    "cusdc_setOperator_agentcap": {
+      "hash": "0x8a634255cba3caccff5ca7f5b258aaf6f79c73bfb63c4d4e2bc6fc54cb73f648",
+      "explorer": "https://testnet.bscscan.com/tx/0x8a634255cba3caccff5ca7f5b258aaf6f79c73bfb63c4d4e2bc6fc54cb73f648",
+      "blockNumber": "151645852",
+      "gasUsed": "51210",
+      "role": "owner",
+      "status": "success"
+    },
+    "fund_agent_0.01_tbnb": {
+      "hash": "0x4a77ebd75d9d3b579657178a6316922c29b3bdf2e7050a4e26186f6180b4d599",
+      "explorer": "https://testnet.bscscan.com/tx/0x4a77ebd75d9d3b579657178a6316922c29b3bdf2e7050a4e26186f6180b4d599",
+      "blockNumber": "151645863",
+      "gasUsed": "21000",
+      "role": "owner",
+      "status": "success"
+    },
+    "setBudget_500": {
+      "hash": "0x068c507ff501f455ea9072f8c277911be671a731d496f197bb9565a6db0107a2",
+      "explorer": "https://testnet.bscscan.com/tx/0x068c507ff501f455ea9072f8c277911be671a731d496f197bb9565a6db0107a2",
+      "blockNumber": "151646037",
+      "gasUsed": "785329",
+      "role": "owner",
+      "status": "success"
+    },
+    "pay_vendorA_200": {
+      "hash": "0x74db785959e2e59fb1df0cd39f76dc74da954d19bf5748538aba1e25bf059f08",
+      "explorer": "https://testnet.bscscan.com/tx/0x74db785959e2e59fb1df0cd39f76dc74da954d19bf5748538aba1e25bf059f08",
+      "blockNumber": "151646082",
+      "gasUsed": "1003809",
+      "role": "agent",
+      "status": "success"
+    },
+    "pay_vendorB_250": {
+      "hash": "0x74a48ae51cc40d63968e569468ddf04d08ec1f678ed2fb3efbabdaedc24dc8b9",
+      "explorer": "https://testnet.bscscan.com/tx/0x74a48ae51cc40d63968e569468ddf04d08ec1f678ed2fb3efbabdaedc24dc8b9",
+      "blockNumber": "151646114",
+      "gasUsed": "986673",
+      "role": "agent",
+      "status": "success"
+    },
+    "pay_vendorC_100_clamped": {
+      "hash": "0x1317364947cd6a62b07dcbc56fa06ff7428f5c27e55c9bf414156959987e83e3",
+      "explorer": "https://testnet.bscscan.com/tx/0x1317364947cd6a62b07dcbc56fa06ff7428f5c27e55c9bf414156959987e83e3",
+      "blockNumber": "151646148",
+      "gasUsed": "986733",
+      "role": "agent",
+      "status": "success"
+    },
+    "publishAudit": {
+      "hash": "0x5521be40212efac596b3ba2a9c931fe0e62c6037889a2cd70446664ab677fe9c",
+      "explorer": "https://testnet.bscscan.com/tx/0x5521be40212efac596b3ba2a9c931fe0e62c6037889a2cd70446664ab677fe9c",
+      "blockNumber": "151646497",
+      "gasUsed": "84523",
+      "role": "owner",
+      "status": "success"
+    }
+  },
+  "paymentCount": "3",
+  "isFunded": true,
+  "isAudited": true,
+  "handles": {
+    "budget": "0x5a6afe1f99d4f9c4711a82875261512e3bed8ed454ff00000000000000610500",
+    "spent": "0x9182d2bbf31200d6ed0f7e03fc580ac3ef7e0a845aff00000000000000610500",
+    "remaining": "0x0631d0f45f8b0ea363bc3fcb0aaabdf2daca012317ff00000000000000610500",
+    "paymentOk1": "0xb12e942988ddc4bc8d8dbfb7df8b2717ca333bf782ff00000000000000610000",
+    "paymentOk2": "0xfec9c3be60b1278ead143d5c39397328375e616d00ff00000000000000610000",
+    "paymentOk3": "0xbb6e69f29a9cb3f1719f52ce9f80f54cfe0c75b39eff00000000000000610000",
+    "cUsdcOwnerBalance": "0x671d87225af69618489e2928debecb07a04f263799ff00000000000000610500",
+    "cUsdcVendorABalance": "0xfeebbc4abaf283e89aafa488a91f0178ed32ed7758ff00000000000000610500",
+    "cUsdcVendorBBalance": "0xda96c0ee6570d0dfe3807b34a75e5b39e74b6cc41fff00000000000000610500",
+    "cUsdcVendorCBalance": "0x8fd308b5e369260d533f8f81f800990af8ff65c169ff00000000000000610500"
+  },
+  "decrypts": {
+    "owner": {
+      "budget": "500000000",
+      "spent": "450000000",
+      "remaining": "50000000",
+      "paymentOk1": true,
+      "paymentOk2": true,
+      "paymentOk3": false
+    },
+    "agent": {
+      "paymentOk1": true,
+      "paymentOk2": true,
+      "paymentOk3": false
+    },
+    "agentDenied": {
+      "error": "NotEntitledError",
+      "message": "Account 0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c is not entitled to decrypt encrypted value 0x0631d0f45f8b0ea363bc3fcb0aaabdf2daca012317ff00000000000000610500 on contract 0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0. This is not a transient failure \u2014 the account needs an on-chain ACL grant before it can decrypt this encrypted value."
+    },
+    "strangerDenied": {
+      "error": "NotEntitledError",
+      "message": "Account 0x0397ED53C79Aa68Fde2279d2bbC7BE81E7F9A13B is not entitled to decrypt encrypted value 0x0631d0f45f8b0ea363bc3fcb0aaabdf2daca012317ff00000000000000610500 on contract 0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0. This is not a transient failure \u2014 the account needs an on-chain ACL grant before it can decrypt this encrypted value."
+    },
+    "preAuditPublicDecrypt": {
+      "error": "DecryptionFailedError"
+    }
+  },
+  "audit": {
+    "isAudited": true,
+    "remainingHandle": "0x0631d0f45f8b0ea363bc3fcb0aaabdf2daca012317ff00000000000000610500",
+    "publicDecryptValue": "50000000",
+    "publicDecryptValueUsdc": "50",
+    "publicDecryptBy": "fresh random address (anyone)"
+  },
+  "paymentAttemptLogs": {
+    "pay_vendorA_200": [
+      {
+        "topics": 4,
+        "data": "0x"
+      }
+    ],
+    "pay_vendorB_250": [
+      {
+        "topics": 4,
+        "data": "0x"
+      }
+    ],
+    "pay_vendorC_100_clamped": [
+      {
+        "topics": 4,
+        "data": "0x"
+      }
+    ]
+  }
+}
