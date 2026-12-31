@@ -3,10 +3,13 @@
  * AgentCap v2 — read-only stdio MCP server (Node ESM, zero dependencies)
  * -----------------------------------------------------------------------
  * Transport: newline-delimited JSON-RPC 2.0 on stdin/stdout (MCP stdio transport).
- * Tools:     agentcap_status · agentcap_pay (replay / dry-run) · agentcap_receipt
+ * Tools:     agentcap_status · agentcap_pay (replay / dry-run / opt-in live testnet) · agentcap_receipt
  * Chain:     BSC testnet (chain 97) via the public RPC, read-only eth_call / eth_getLogs.
  * Guarantee: budget, spent, remaining and their encrypted handles are NEVER returned to the agent.
- *            No key is loaded, nothing is signed, no transaction is sent.
+ * Default:   read-only — no key is loaded, nothing is signed, no transaction is sent; mode=live → LiveSigningDisabled.
+ * Opt-in live: ONLY when AGENTCAP_LIVE_TESTNET=1 AND AGENTCAP_BSC_TESTNET_AGENT_PK is set, mode=live encrypts the
+ *            amount (euint64 + inputProof via @zama-fhe/sdk 3.9.2) and sends a REAL pay() tx pinned to chain 97
+ *            (see mcp/live-testnet.mjs: key must derive the rehearsal agent, eth_chainId must be 97, else refused).
  *
  * Run:  node mcp/server.mjs            (speaks MCP over stdio)
  *       node mcp/selftest.mjs          (protocol + live assertions)
@@ -48,6 +51,10 @@ const REPLAY = [
 // Remaining at each step of the RECORDED epoch (budget 500; spent 200 → 450 → 450). Internal only — never returned.
 const RECORDED_REMAINING_BEFORE = [500, 300, 50];
 let cursor = 1;
+// Live payments made in THIS server process (paymentId → result) — used only to echo the agent's own ok flag in receipts.
+const liveLog = new Map();
+const DEPLOY_BLOCK = 0x90a4dff; // AgentCapV2 deploy block on BSC testnet (151,670,271)
+const LOG_CHUNK = 9990; // publicnode caps eth_getLogs at a 10,000-block range
 
 let rpcId = 0;
 async function rpc(method, params, url = RPC) {
@@ -88,7 +95,29 @@ async function toolStatus({ agent } = {}) {
 }
 
 async function toolPay({ vendor, amountUsdc, mode = "replay", paymentId } = {}) {
-  if (mode === "live") return { ok: false, error: "LiveSigningDisabled", message: "This MCP server is read-only: no private key is loaded and no transaction is signed. Use mode=replay or mode=dry-run." };
+  if (mode === "live") {
+    // Default stays read-only. Live signing arms ONLY with the explicit gate + agent key in the env.
+    const gate = process.env.AGENTCAP_LIVE_TESTNET === "1";
+    const key = process.env.AGENTCAP_BSC_TESTNET_AGENT_PK;
+    if (!gate || !key) {
+      return { ok: false, error: "LiveSigningDisabled", message: "Read-only by default: no private key is loaded and no transaction is signed. Live testnet signing (chain 97 only) requires AGENTCAP_LIVE_TESTNET=1 + AGENTCAP_BSC_TESTNET_AGENT_PK. Use mode=replay or mode=dry-run." };
+    }
+    if (vendor !== undefined && !isAddr(vendor)) return { ok: false, error: "InvalidVendor", message: "vendor must be a 0x…40-hex address" };
+    const v = vendor === undefined ? VENDOR_A : vendor;
+    if (typeof amountUsdc !== "number" || !Number.isFinite(amountUsdc) || !(amountUsdc > 0)) return { ok: false, error: "InvalidAmount", message: "amountUsdc must be a positive number (6-decimal USDC base units)" };
+    const units = Math.round(amountUsdc * 1e6);
+    if (units <= 0 || Math.abs(units - amountUsdc * 1e6) > 1e-6) return { ok: false, error: "InvalidAmount", message: "amountUsdc supports at most 6 decimals" };
+    // Allowlist is PUBLIC policy data: reject a non-allowlisted vendor locally (no gas burned) just like the contract would.
+    const allowed = num(await rpc("eth_call", [{ to: V2, data: SEL.isVendorAllowed + pad(AGENT) + pad(v) }, "latest"]));
+    if (!allowed) return { ok: false, error: "VendorNotAllowed", mode: "live", vendor: v, requestedUsdc: amountUsdc, txHash: null, note: "plaintext allowlist policy refusal (no tx sent, no payment id consumed, no balance read)" };
+    let live;
+    try { live = await import("./live-testnet.mjs"); } catch (e) {
+      return { ok: false, error: "LiveModuleUnavailable", message: "live signing needs @zama-fhe/sdk@3.9.2 + viem@2.41.2 installed (npm i) next to this server — " + String(e && e.message || e) };
+    }
+    const r = await live.livePay({ vendor: v, amountUsdc, units: BigInt(units) });
+    if (r && r.status === "success" && r.paymentId !== null && r.paymentId !== undefined) liveLog.set(r.paymentId, r);
+    return r;
+  }
   if (vendor !== undefined && !isAddr(vendor)) return { ok: false, error: "InvalidVendor", message: "vendor must be a 0x…40-hex address" };
   if (mode === "dry-run") {
     const id = paymentId ?? cursor;
@@ -108,20 +137,44 @@ async function toolPay({ vendor, amountUsdc, mode = "replay", paymentId } = {}) 
   return { ok: r.ok, clamped: !r.ok, mode: "replay", paymentId: id, vendor: r.vendor, amountUsdc: r.amountUsdc, txHash: r.tx.hash, blockNumber: num(r.tx.blockNumber), gasUsed: num(r.tx.gasUsed), status: r.tx.status, explorer: `${EXPLORER}/tx/${r.tx.hash}`, source: "evidence/live-e2e-v2-bsc-testnet.json (real BSC testnet receipt + agent user-decrypt)", note: r.ok ? "approved: paid = amount on ciphertext" : "clamped: paid = encrypted 0, no revert, same uniform PaymentAttempt event" };
 }
 
+async function findPaymentLog(paymentId) {
+  // eth_getLogs is capped by block range on public BSC testnet RPCs → walk backwards from the latest block in 9,990-block chunks.
+  const topic1 = "0x" + pad("0x" + BigInt(paymentId).toString(16));
+  const latest = num(await rpc("eth_blockNumber", []));
+  for (let to = latest; to >= DEPLOY_BLOCK; to -= LOG_CHUNK) {
+    const from = Math.max(DEPLOY_BLOCK, to - LOG_CHUNK + 1);
+    const filter = { fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16), address: V2, topics: [TOPIC_PAYMENT_ATTEMPT, topic1] };
+    let logs;
+    try { logs = await rpc("eth_getLogs", [filter], RPC_LOGS); } catch (e) { logs = await rpc("eth_getLogs", [filter], RPC); }
+    if (logs && logs.length) return logs[0];
+  }
+  return null;
+}
+
 async function toolReceipt({ paymentId } = {}) {
   if (!Number.isInteger(paymentId) || paymentId < 1) return { ok: false, error: "InvalidPaymentId", message: "paymentId must be an integer >= 1" };
-  const filter = { fromBlock: "0x90a4dff", toBlock: "latest", address: V2, topics: [TOPIC_PAYMENT_ATTEMPT, "0x" + pad("0x" + BigInt(paymentId).toString(16))] };
-  let logs;
-  try { logs = await rpc("eth_getLogs", [filter], RPC_LOGS); } catch (e) { logs = await rpc("eth_getLogs", [filter], RPC); }
-  if (!logs || logs.length === 0) return { ok: true, found: false, paymentId, message: "no PaymentAttempt event for this paymentId on AgentCapV2" };
-  const log = logs[0];
+  const log = await findPaymentLog(paymentId);
+  if (!log) return { ok: true, found: false, paymentId, message: "no PaymentAttempt event for this paymentId on AgentCapV2" };
   const rcpt = await rpc("eth_getTransactionReceipt", [log.transactionHash]);
   const rec = REPLAY.find((x) => x.paymentId === paymentId);
+  const liveRec = liveLog.get(paymentId);
+  let liveOk = null;
+  if (!liveRec && !rec && process.env.AGENTCAP_LIVE_TESTNET === "1" && process.env.AGENTCAP_BSC_TESTNET_AGENT_PK) {
+    // Opt-in live env: decrypt ONLY this payment's own ok flag with the agent's ACL right (never a balance).
+    try { const live = await import("./live-testnet.mjs"); liveOk = await live.liveOkFlag(paymentId); } catch (e) { liveOk = null; }
+  }
+  const okFlag = liveRec
+    ? { decryptedValue: liveRec.ok, process: "off-chain FHEVM user-decrypt (Zama relayer, EIP-712)", entitled: ["agent", "owner"], source: "live agent user-decrypt in this MCP session (same process)" }
+    : rec
+      ? { decryptedValue: rec.ok, process: "off-chain FHEVM user-decrypt (Zama relayer, EIP-712)", entitled: ["agent", "owner"], source: "recorded agent user-decrypt in evidence/live-e2e-v2-bsc-testnet.json" }
+      : liveOk !== null
+        ? { decryptedValue: liveOk, process: "off-chain FHEVM user-decrypt (Zama relayer, EIP-712)", entitled: ["agent", "owner"], source: "live agent user-decrypt (agentcap_receipt, opt-in live env)" }
+        : { entitled: ["agent", "owner"], source: "not recorded for this id" };
   return {
     ok: true, found: true, paymentId, contract: V2, txHash: log.transactionHash, blockNumber: num(log.blockNumber), explorer: `${EXPLORER}/tx/${log.transactionHash}`,
     event: { name: "PaymentAttempt", topics: log.topics.length, data: log.data, agent: addrFromTopic(log.topics[2]), vendor: addrFromTopic(log.topics[3]) },
     tx: { status: rcpt.status === "0x1" ? "success" : "reverted", gasUsed: num(rcpt.gasUsed), logsInTx: (rcpt.logs || []).length },
-    okFlag: rec ? { decryptedValue: rec.ok, process: "off-chain FHEVM user-decrypt (Zama relayer, EIP-712)", entitled: ["agent", "owner"], source: "recorded agent user-decrypt in evidence/live-e2e-v2-bsc-testnet.json" } : { entitled: ["agent", "owner"], source: "not recorded for this id" },
+    okFlag,
     privacy: "no budget/spent/remaining returned",
   };
 }

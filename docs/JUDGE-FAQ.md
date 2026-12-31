@@ -39,7 +39,7 @@
 | Q9 | Plaintext `VendorNotAllowed` revert — privacy leak? | **LEAKS BY DESIGN** (A5) — policy signal only, no amount / balance |
 | Q10 | 41 pays share one 29-log signature — can time/frequency link vendors? | Vendor identity is **public by design**; timing reveals activity, not outcome |
 | Q11 | Why *Confidential Spending Control Layer* and not another AI wallet? | Positioning + what it is **not** |
-| Q12 | Is the MCP replay / dry-run or live? Misleading? | **Read-only: replay / dry-run, `live` disabled** — labelled in README, transcript and every response |
+| Q12 | Is the MCP replay / dry-run or live? Misleading? | **Replay / dry-run by default + opt-in real live testnet execution (chain 97 only)** — labelled in README, transcript and every response |
 | Q13 | What does Judge Mode show? Why `isActive=true` + `isOperator=false`? | Live state, scorecard, one-click recompute; two different layers (slot lifecycle vs token pull right) |
 | Q14 | Is `cUSDCMock` the same as the prize token `cUSDT`? | **No** — testnet ERC-7984 mock only, zero real money |
 | Q15 | What is actually stronger than other agent-spending-cap projects? | 7 verifiable properties (below); only claims we can point to on-chain |
@@ -309,23 +309,24 @@ Until then the v2 behaviour is documented in README ("Threat model — the `ok` 
 
 ## Q12. Is the MCP tool replay / dry-run or live? Wouldn't that mislead a judge?
 
-**Short answer: it is read-only — `replay` (default) and `dry-run`, with `live` disabled (`LiveSigningDisabled`). No key is loaded, nothing is signed, no transaction is sent. That is stated in the README, in the demo transcript, and in every response payload.**
+**Short answer: by default it is read-only — `replay` (default) and `dry-run`, with `live` → `LiveSigningDisabled` unless the operator explicitly arms `AGENTCAP_LIVE_TESTNET=1` + `AGENTCAP_BSC_TESTNET_AGENT_PK`. With the gate armed, `mode=live` is a REAL signer pinned to BSC testnet chain 97 (key must derive the rehearsal agent, `eth_chainId` must be 97, else refused before signing). No private key is loaded in the default mode; the README, the transcripts and every response say which mode ran.**
 
-**The three tools** (`mcp/server.mjs`, `mcp/tools.json`; stdio JSON-RPC 2.0, zero dependencies):
+**The three tools** (`mcp/server.mjs` + lazy `mcp/live-testnet.mjs`; stdio JSON-RPC 2.0; zero dependencies for replay / dry-run):
 | Tool | Input | What it actually does | Never returns |
 |---|---|---|---|
 | `agentcap_status` | `{ agent? }` | live `eth_call` on AgentCapV2 via public BSC testnet RPC: chainId 97, contract/token/owner, status (Unfunded/Active/Withdrawn), active, funded, audited, paymentCount, epoch, allowlist state | budget / spent / remaining or handles |
-| `agentcap_pay` | `{ vendor?, amountUsdc?, mode?, paymentId? }` | **`mode=replay` (default)**: returns the **real recorded** BSC testnet receipt for the next (or given) paymentId 1–3 — `{ ok, clamped, paymentId, vendor, amountUsdc, txHash, blockNumber, gasUsed, status, explorer }` from `evidence/live-e2e-v2-bsc-testnet.json`; non-allowlisted vendor → `{ error: "VendorNotAllowed" }` with the recorded reverted tx. **`mode=dry-run`**: `{ ok, clamped }` against the recorded epoch ledger (remaining 500 → 300 → 50) with no tx. **`mode=live`** → `{ error: "LiveSigningDisabled" }` | balances; forged signatures |
-| `agentcap_receipt` | `{ paymentId }` | live `eth_getLogs` for `PaymentAttempt(paymentId)` + tx status/gas + the recorded off-chain agent `ok` flag (entitled: agent + owner) | budget / spent / remaining |
+| `agentcap_pay` | `{ vendor?, amountUsdc?, mode?, paymentId? }` | **`mode=replay` (default)**: returns the **real recorded** BSC testnet receipt for the next (or given) paymentId 1–3 — `{ ok, clamped, paymentId, vendor, amountUsdc, txHash, blockNumber, gasUsed, status, explorer }` from `evidence/live-e2e-v2-bsc-testnet.json`; non-allowlisted vendor → `{ error: "VendorNotAllowed" }` with the recorded reverted tx. **`mode=dry-run`**: `{ ok, clamped }` against the recorded epoch ledger (remaining 500 → 300 → 50) with no tx. **`mode=live`**: `{ error: "LiveSigningDisabled" }` unless `AGENTCAP_LIVE_TESTNET=1` + `AGENTCAP_BSC_TESTNET_AGENT_PK` are set → encrypts the amount as `euint64` + `inputProof` (@zama-fhe/sdk 3.9.2) and sends a real `pay()` tx from the agent wallet on chain 97, returning the public receipt + the agent's own `ok` flag | balances; forged signatures; encrypted handles |
+| `agentcap_receipt` | `{ paymentId }` | live `eth_getLogs` for `PaymentAttempt(paymentId)` + tx status/gas + the recorded (or, for live ids, live-decrypted) agent `ok` flag (entitled: agent + owner) | budget / spent / remaining |
 
 **Evidence that it does not mislead.**
-- README: "**This MCP tool is a replay / dry-run harness, not a live autonomous signing wallet.**" and "the demo agent is therefore a simulated AI agent replaying real recorded receipts".
-- Every replay response carries `mode: "replay"`, `source: "evidence/live-e2e-v2-bsc-testnet.json (real BSC testnet receipt + agent user-decrypt)"` and a `note` explaining approved vs clamped.
-- `mcp/selftest.mjs`: **40/40 checks** (protocol, live status, 3 replay receipts, `VendorNotAllowed`, dry-run, live disabled, live receipts 1..3, privacy scan).
+- README MCP section: status **`replay` + `dry-run` + real `live` testnet execution (chain 97, opt-in)**, with the live hashes and the testnet-only note.
+- Every replay response carries `mode: "replay"`, `source: "evidence/live-e2e-v2-bsc-testnet.json (real BSC testnet receipt + agent user-decrypt)"` and a `note` explaining approved vs clamped. Live responses carry `mode: "live"`, `chainId: 97`, the real `txHash` and `explorer`.
+- `mcp/selftest.mjs`: **42/42 checks** (protocol, live status, 3 replay receipts, `VendorNotAllowed`, dry-run, live disabled, armed-without-key → disabled, armed + wrong key → `AgentKeyMismatch`, receipts 1..3, privacy scan). It runs with NO key set.
 - `mcp/demo-agent.mjs` → `mcp/DEMO-TRANSCRIPT.md` (284 lines): a simulated agent pays $200 ✓, $250 ✓, $100 → `clamped: true` → **stops**; transcript ends with **0 budget/spent/remaining keys, 0 encrypted handles** in any agent-visible response.
-- The real executions are separate, signed scripts: `script/live-e2e-v2.mjs` (epoch 1, 13 tx) and `script/gas-sample-v2.mjs` (epoch 2, 44 tx) — their receipts are what `replay` returns.
+- `mcp/live-demo.mjs` → **`mcp/LIVE-DEMO-TRANSCRIPT.md`** + `evidence/mcp-live-demo-v2.json`: a real MCP stdio session with the gate armed — `agentcap_pay(vendorA, $4, mode="live")` → tx `0x1a3da7ae…950f4f`, `status=1`, `ok=true` (paymentId 45, remaining $10 → $6); `agentcap_pay(vendorA, $15, mode="live")` → tx `0xb6d11ff4…8b0761`, `status=1`, **clamped to `$0`** (paymentId 46, same 29-log shape, epoch still Active); vendorB → `VendorNotAllowed`, no tx. Privacy assertion over 8 agent-visible responses: **0 balance keys, 0 handles**.
+- The earlier executions are separate signed scripts: `script/live-e2e-v2.mjs` (epoch 1, 13 tx) and `script/gas-sample-v2.mjs` (epoch 2, 44 tx) — their receipts are what `replay` returns.
 
-**Honest gap.** An AI agent using this MCP today cannot transact; live signing (key in KMS/HSM, signing policy limited to `pay` to allowlisted vendors, per-tx limits) is pre-mainnet work (Q20 #5). The product claim is the contract-enforced cap; the MCP is the agent-facing read/dry-run surface.
+**Honest gap.** The live signer is **testnet-only** (chain 97 hard pin, single agent hot key from the environment, no KMS/HSM, no per-tx policy beyond the on-chain allowlist). Production mainnet signing (KMS/HSM key, signing policy limited to `pay` to allowlisted vendors, per-tx limits) is pre-mainnet work (Q20 #5). The product claim is the contract-enforced cap; the MCP is the agent-facing surface.
 
 ---
 
@@ -510,7 +511,7 @@ Cross-checks: epoch 1, status `Withdrawn` (2) → post-withdraw `pay()` simulati
 | **2** | **HCU & gas budget for mainnet** | **Not modelled** — HCU is metered off-chain by the coprocessor and is not visible in BSC receipts (`scorecard A4 → hcuNote`); on-chain: `pay` = 5 FHE ops (`sub, le, select, add, sub`) + 1 `fromExternal` + 9 ACL ops, ~975k gas at 0.1 gwei on testnet | Measure HCU per `pay`/`setBudget`/`topUp`, set caps/quotas against the mainnet FHEVM limits, cost per payment in real gas; equalise the cold first pay (`+17,100`) and pad gas so the first pay does not stand out (Q7) |
 | **3** | **Owner key & governance** | **Single EOA owner** (`0x533C…14DC`), `owner` immutable (`src/AgentCapV2.sol:38, 125`), no pause, no timelock | Hardware wallet / multisig owner, pause / emergency stop, rotatable owner (access-control role instead of immutable address), separate `setBudget` vs policy roles |
 | **4** | **v3 contract: close the `ok` oracle + re-sample** | **Open in v2** — `FHE.allow(ok, msg.sender)` at line 284 lets the agent binary-search `remaining` (Q8); N=40 gas study is on the v2 bytecode, one vendor | Uniform receipt + owner-only `ok` decrypt (delete line 284), constant-gas failure modes, per-vendor caps, minimum amount / anti-spam, epoch-scoped payment ids; then re-run a pre-registered large-sample side-channel study (multi-vendor, ≥30+30 or larger) on the **v3** bytecode |
-| **5** | **Token & integration** | `cUSDCMock` is an **upgradeable proxy** (impl `0xc220…6795`, `docs/v1-archive.md` #2); MCP is replay/dry-run only (`mode=live` → `LiveSigningDisabled`); source verification done (BscScan Exact Match + Sourcify `exact_match`) | Pin an audited, non-upgradeable ERC-7984 token (or governance-reviewed impl); reproducible build + monitoring/indexer on a public RPC; live signing via KMS/HSM key with a signing policy restricted to `pay` to allowlisted vendors + per-tx limits (Q12) |
+| **5** | **Token & integration** | `cUSDCMock` is an **upgradeable proxy** (impl `0xc220…6795`, `docs/v1-archive.md` #2); MCP live signing is testnet-only opt-in (chain 97 hard pin, single env hot key; default `mode=live` → `LiveSigningDisabled`); source verification done (BscScan Exact Match + Sourcify `exact_match`) | Pin an audited, non-upgradeable ERC-7984 token (or governance-reviewed impl); reproducible build + monitoring/indexer on a public RPC; live signing via KMS/HSM key with a signing policy restricted to `pay` to allowlisted vendors + per-tx limits (Q12) |
 
 **Explicitly out of scope for this FAQ:** the video, X thread and HackQuest submission are tracked in README "Next steps" (HackQuest deadline 2027-01-15 23:59 UTC).
 
@@ -521,7 +522,7 @@ Cross-checks: epoch 1, status `Withdrawn` (2) → post-withdraw `pay()` simulati
 ```bash
 git clone https://github.com/xuy227606-star/agentcap.git && cd agentcap
 forge build && forge test                 # 39 tests passed (v2 31 + v1 8)
-node mcp/selftest.mjs                     # ALL PASS — 40/40 checks (live RPC + replay evidence)
+node mcp/selftest.mjs                     # ALL PASS — 42/42 checks (live RPC + replay evidence + live-gate negative tests)
 python3 script/gas-stats.py               # regenerates evidence/gas-sample-stats.json
 node script/build-scorecard.mjs           # regenerates evidence/adversarial-scorecard.json + web/scorecard.json
 ```
@@ -537,5 +538,5 @@ Or without a terminal: open <https://xuy227606-star.github.io/agentcap/> (Judge 
 - **No formal proof** of indistinguishability (Q5) and **no third-party audit** (Q20 #1).
 - **No mainnet deployment, no real funds** — BSC testnet (chain 97), tBNB faucet gas, `cUSDCMock` mock token (Q14).
 - **Not zero-leak**: gas identifies the cold first pay of an epoch (Q7); the allowlist revert is plaintext (Q9); the vendor learns 1 bit about its own payment (ERC-7984); the agent can probe its own `ok` flags (Q8); who is paid and when is public (Q10).
-- **Not a live signing agent wallet** — the MCP is read-only replay/dry-run (Q12).
+- **Not a production signing agent wallet** — the MCP's opt-in live signer is testnet-only (chain 97 pinned, hot key from env); mainnet signing policy is pre-mainnet work (Q12, Q20 #5).
 - **The N=40 gas result is a statement about this contract version, this chain and this gas schedule** — not a proof of zero bias at the 1–2 gas level (Q6).

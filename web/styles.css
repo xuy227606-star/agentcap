@@ -370,7 +370,7 @@ footer.foot code { font-family: var(--mono); color: var(--mute); }
 .badge-live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
 
 .deploy-strip {
-  margin: -8px 0 18px;
+  margin: 0 0 14px;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -501,6 +501,48 @@ table.live-table td code, table.live-table td { word-break: break-all; }
 .judge-grid { display: grid; grid-template-columns: 1.02fr 1fr; gap: 14px; margin-bottom: 14px; }
 .judge-grid .state-box { margin: 0; }
 .judge-scorecard { margin-bottom: 14px; }
+
+/* 60-Second Judge Strip — top of the Judge Mode first screen */
+.judge-strip {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(124, 92, 255, 0.55);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(124, 92, 255, 0.10), rgba(10, 15, 29, 0.92));
+  box-shadow: 0 10px 30px rgba(124, 92, 255, 0.10);
+}
+.judge-strip-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.judge-strip-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.judge-strip-sub { font-size: 12px; color: var(--mute); flex: 1 1 280px; }
+.judge-strip-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.js-item {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(7, 11, 20, 0.55);
+}
+.js-check { font-size: 14px; line-height: 1.35; flex: 0 0 auto; }
+.js-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.js-body strong { font-size: 13px; line-height: 1.4; color: var(--txt); }
+.js-body code, .js-proof code { font-family: var(--mono); font-size: 11.5px; color: #b9c4e6; }
+.js-proof { font-size: 11.5px; color: var(--mute); line-height: 1.5; }
+.js-proof a { color: #c9beff; }
+.judge-strip-live {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 12px; color: var(--mute);
+}
+.js-live-tag {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em;
+  color: #06121a; background: var(--teal); padding: 2px 7px; border-radius: 6px;
+}
+.judge-strip-live a { color: #c9beff; }
+@media (max-width: 760px) { .judge-strip-list { grid-template-columns: 1fr; } }
 
 .verdict {
   display: inline-flex; align-items: center;

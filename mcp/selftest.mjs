@@ -37,6 +37,26 @@ function rpc(method, params) {
 }
 async function call(name, args) { const r = await rpc("tools/call", { name, arguments: args || {} }); return { raw: r, data: r.structuredContent || JSON.parse(r.content[0].text), isError: !!r.isError }; }
 
+// Extra short-lived server instances with custom env, for the live-gate negative tests.
+async function callInChild(env, name, args) {
+  const c = spawn(process.execPath, [path.join(HERE, "server.mjs")], { stdio: ["pipe", "pipe", "inherit"], env });
+  return await new Promise((resolve, reject) => {
+    let b = "";
+    const timer = setTimeout(() => { c.kill(); reject(new Error("child timeout")); }, 30000);
+    c.stdout.on("data", (d) => {
+      b += d.toString();
+      let i;
+      while ((i = b.indexOf("\n")) >= 0) {
+        const line = b.slice(0, i).trim(); b = b.slice(i + 1);
+        if (!line) continue;
+        const msg = JSON.parse(line);
+        if (msg.id === 1) { clearTimeout(timer); c.kill(); const r = msg.result; resolve(r.structuredContent || JSON.parse(r.content[0].text)); }
+      }
+    });
+    c.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args || {} } }) + "\n");
+  });
+}
+
 const failures = [];
 const seen = [];
 let checks = 0;
@@ -66,9 +86,9 @@ const st = await call("agentcap_status", {});
 seen.push(st.data);
 check(st.data.ok === true && st.data.chainId === 97, "status → ok, chainId 97");
 check(st.data.contract.v2.toLowerCase() === ev.contracts.AgentCapV2.toLowerCase(), "status → v2 contract " + st.data.contract.v2);
-check(st.data.paymentCount === Number(ev.reads.paymentCount) && st.data.paymentCount >= 3, `status → live paymentCount ${st.data.paymentCount} (evidence ${ev.reads.paymentCount})`);
-check(st.data.status === "Withdrawn" && st.data.active === false, `status → live status ${st.data.status}, active ${st.data.active} (post-rehearsal: withdrawRemaining closed the epoch)`);
-check(st.data.funded === true && st.data.audited === true && st.data.allowlist.enforced === true && st.data.allowlist.vendorA_allowed === true && st.data.allowlist.vendorB_allowed === false, "status → funded=true audited=true allowlist enforced (vendorA ✓, vendorB ✗)");
+check(st.data.paymentCount >= Number(ev.reads.paymentCount) && st.data.paymentCount >= 44, `status → live paymentCount ${st.data.paymentCount} (epoch 1 rehearsal = ${ev.reads.paymentCount}, epoch 2 gas sample + live MCP pays on top)`);
+check(st.data.status === "Active" && st.data.active === true && st.data.epoch >= 2, `status → live status ${st.data.status}, active ${st.data.active}, epoch ${st.data.epoch} (epoch 2 is kept Active for judges)`);
+check(st.data.funded === true && st.data.audited === false && st.data.allowlist.enforced === true && st.data.allowlist.vendorA_allowed === true && st.data.allowlist.vendorB_allowed === false, "status → funded=true audited=false (epoch 2 private) allowlist enforced (vendorA ✓, vendorB ✗)");
 scanForbidden("status", st.data);
 
 // 3. agentcap_pay — replayed real receipts, 3 attempts, stop at clamped
@@ -93,6 +113,12 @@ const dryClosed = await call("agentcap_pay", { mode: "dry-run", amountUsdc: 10 }
 check(dryClosed.data.error === "NoActiveEpoch", "dry-run after 3 attempts → NoActiveEpoch (recorded epoch closed)");
 const live = await call("agentcap_pay", { mode: "live", amountUsdc: 10 });
 check(live.data.error === "LiveSigningDisabled", "mode=live → LiveSigningDisabled (no key, nothing signed)");
+// Live gate negative tests: armed flag without a key stays disabled; armed + a wrong key is refused before signing.
+const armedNoKey = await callInChild({ ...process.env, AGENTCAP_LIVE_TESTNET: "1", AGENTCAP_BSC_TESTNET_AGENT_PK: "" }, "agentcap_pay", { mode: "live", vendor: ev.participants.vendorA, amountUsdc: 1 });
+check(armedNoKey.error === "LiveSigningDisabled" && !armedNoKey.txHash, "AGENTCAP_LIVE_TESTNET=1 without AGENTCAP_BSC_TESTNET_AGENT_PK → LiveSigningDisabled (still read-only)");
+const wrongKey = "0x" + "11".repeat(32);
+const armedWrongKey = await callInChild({ ...process.env, AGENTCAP_LIVE_TESTNET: "1", AGENTCAP_BSC_TESTNET_AGENT_PK: wrongKey }, "agentcap_pay", { mode: "live", vendor: ev.participants.vendorA, amountUsdc: 1 });
+check(armedWrongKey.ok !== true && !armedWrongKey.txHash && ["AgentKeyMismatch", "LiveModuleUnavailable"].includes(armedWrongKey.error), `armed env + wrong key → refused before signing (${armedWrongKey.error})`);
 const bad = await call("agentcap_pay", { mode: "replay", paymentId: 99 });
 check(bad.data.error === "NoRecordedPayment", "paymentId 99 → NoRecordedPayment");
 scanForbidden("pay edge cases", [blocked.data, dryOver.data, dryOk.data, dryClosed.data, live.data, bad.data]);

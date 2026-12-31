@@ -145,12 +145,12 @@
         row(body, "AgentCapV2 code", (code.length > 2 ? "present ✓ (" + ((code.length - 2) / 2).toLocaleString() + " bytes)" : "missing ✗"));
         row(body, "AgentCapV2", short(V2) + " · verified source (BscScan + Sourcify Exact Match)");
         row(body, "owner()", short(ownerRaw) + " · token() " + short(tokenRaw));
-        row(body, "paymentCount()", String(paymentCount) + " attempts — epoch 1 rehearsal ids 1–3 (2 approved + 1 clamped) + epoch 2 gas sample ids 4–44 (22 approved + 20 clamped); 1 allowlist revert consumed no id");
+        row(body, "paymentCount()", String(paymentCount) + " attempts — epoch 1 rehearsal ids 1–3 (2 approved + 1 clamped) + epoch 2: gas sample ids 4–44 (22 approved + 20 clamped) + 2 live MCP pays id 45 ($4 approved) / id 46 ($15 clamped); 1 allowlist revert consumed no id");
         row(body, "agent", short(AGENT) + " (rehearsal agent)");
-        row(body, "statusOf(agent)", String(statusCode) + " · " + (STATUS[statusCode] || "Unknown") + (statusCode === 1 ? " — epoch 2 is ACTIVE (gas-sample epoch: budget $31, spent $21, remaining $10)" : statusCode === 2 ? " — epoch closed by withdrawRemaining in the rehearsal (expected)" : ""), statusCode === 1 ? "ok" : statusCode === 2 ? "" : "pill-warn");
+        row(body, "statusOf(agent)", String(statusCode) + " · " + (STATUS[statusCode] || "Unknown") + (statusCode === 1 ? " — epoch 2 is ACTIVE (budget $31 → spent $25 → remaining $6: 41-pay gas sample + 2 live MCP pays — $4 approved, $15 clamped)" : statusCode === 2 ? " — epoch closed by withdrawRemaining in the rehearsal (expected)" : ""), statusCode === 1 ? "ok" : statusCode === 2 ? "" : "pill-warn");
         row(body, "isActive(agent)", isActive ? "true ✓ — epoch 2 Active and payable (post-revoke pay() eth_call simulation succeeds); epoch 1 post-withdraw pay() sim reverted AgentNotActive" : "false — not active");
         row(body, "isFunded(agent) / isAudited(agent)", String(isFunded) + " / " + String(isAudited) + (!isAudited && isFunded ? " — epoch 2 remaining handle is private again (the epoch 1 audit snapshot stays public forever)" : ""));
-        row(body, "epochOf(agent)", String(epoch) + " — epoch 1 = rehearsal (Withdrawn) · epoch 2 = gas sample (Active, 41 pays)");
+        row(body, "epochOf(agent)", String(epoch) + " — epoch 1 = rehearsal (Withdrawn) · epoch 2 = gas sample 41 pays + 2 live MCP pays (Active, 43 pays)");
         row(body, "isAllowlistEnforced(agent)", enforced ? "true — pay() to a non-allowlisted vendor reverts VendorNotAllowed (plaintext policy)" : "false");
         row(body, "isVendorAllowed(agent, vendorA)", String(allowedA));
         row(body, "isVendorAllowed(agent, vendorB)", String(allowedB) + " — blocked attempt reverted before any FHE work");
@@ -160,6 +160,7 @@
       if (pill) { pill.textContent = "live · block " + num(blockHex); pill.className = "pill ok"; }
       if ($("judgeBlockPill")) $("judgeBlockPill").textContent = "block " + num(blockHex);
       if ($("judgeCountPill")) $("judgeCountPill").textContent = "paymentCount " + paymentCount;
+      if ($("judgeStripCount")) $("judgeStripCount").textContent = "paymentCount " + paymentCount + " · live";
       return { paymentCount: paymentCount, opV2: opV2, opV1: opV1, block: num(blockHex) };
     } catch (e) {
       if (pill) { pill.textContent = "read failed"; pill.className = "pill danger"; }
@@ -393,6 +394,40 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 5 · 60-second judge strip: live MCP session evidence (web/mcp-live-demo-v2.json)
+  // ---------------------------------------------------------------------------
+  async function renderLiveMcp() {
+    var body = $("judgeStripLiveBody"), ap = $("stripLiveApproved"), cl = $("stripLiveClamped");
+    try {
+      var ev = await getJSON("./mcp-live-demo-v2.json");
+      var p1 = ev.livePayments[0], p2 = ev.livePayments[1], pa = ev.privacyAssertion || {};
+      if (ap) {
+        ap.textContent = "";
+        ap.appendChild(document.createTextNode("$4 → ok=" + p1.ok + " approved, paymentId " + p1.paymentId + " · "));
+        ap.appendChild(link(EXPLORER + "/tx/" + p1.txHash, short(p1.txHash) + " ↗"));
+      }
+      if (cl) {
+        cl.textContent = "";
+        cl.appendChild(document.createTextNode("$15 → ok=" + p2.ok + " clamped to $0, paymentId " + p2.paymentId + " · "));
+        cl.appendChild(link(EXPLORER + "/tx/" + p2.txHash, short(p2.txHash) + " ↗"));
+      }
+      if (body) {
+        body.textContent = "";
+        body.appendChild(document.createTextNode("real tx via MCP stdio · chain " + ev.chainId + " · agent wallet " + short(ev.participants.agent) + " · "));
+        body.appendChild(document.createTextNode("$4 → paymentId " + p1.paymentId + " approved (block " + p1.blockNumber + ", gas " + Number(p1.gasUsed).toLocaleString() + ")"));
+        body.appendChild(document.createTextNode(" · "));
+        body.appendChild(document.createTextNode("$15 → paymentId " + p2.paymentId + " clamped, tx status " + p2.status + " (block " + p2.blockNumber + ", gas " + Number(p2.gasUsed).toLocaleString() + ")"));
+        body.appendChild(document.createTextNode(" · " + (pa.agentVisibleResponsesScanned || 0) + " agent-visible responses: " + (pa.balanceKeysFound || 0) + " balance keys · " + (pa.encryptedHandlesFound || 0) + " handles · "));
+        body.appendChild(link("https://github.com/xuy227606-star/agentcap/blob/main/mcp/LIVE-DEMO-TRANSCRIPT.md", "mcp/LIVE-DEMO-TRANSCRIPT.md ↗"));
+        body.appendChild(document.createTextNode(" · "));
+        body.appendChild(link("https://github.com/xuy227606-star/agentcap/blob/main/evidence/mcp-live-demo-v2.json", "evidence/mcp-live-demo-v2.json ↗"));
+      }
+    } catch (e) {
+      if (body) body.textContent = "live MCP evidence not loaded: " + (e && e.message || e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Boot
   // ---------------------------------------------------------------------------
   bindTabs();
@@ -410,5 +445,6 @@
   });
   var evPromise = getJSON("./v2-evidence.json").catch(function (e) { return null; });
   Promise.all([scPromise, evPromise]).then(function (r) { if (r[1]) renderTxTable(r[1], r[0]); });
+  renderLiveMcp();
   readState();
 })(typeof window !== "undefined" ? window : this);

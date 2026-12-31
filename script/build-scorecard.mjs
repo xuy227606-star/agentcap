@@ -264,7 +264,8 @@ const attacks = [
         deltaFirstApprovedMinusClamped: v1gas.payApproved200 - v1gas.payClamped100,
       },
       sampleSize: { approved: 22, clamped: 21, note: "epoch 1 N=3 (2 approved incl. the cold first pay, 1 clamped) + epoch 2 large sample N=40 steady-state (20 approved + 20 clamped, interleaved, constant gasLimit 1.6M) + 1 cold first pay excluded" },
-      hcuNote: v2.gasComparison.hcuNote,
+      // pay() ACL profile aligned to src/AgentCapV2.sol: allowThis x3 (L279/281/283), allow x4 (L280/282/284/285), allowTransient x1 (L286)
+      hcuNote: v2.gasComparison.hcuNote.replace("allow x5", "allow x4"), // guard: evidence source says allow x4 (fixed 2026-12-31)
       epoch2GasSample: {
         evidence: "evidence/gas-sample-v2-bsc-testnet.json", stats: "evidence/gas-sample-stats.json",
         n: gasStats.n,

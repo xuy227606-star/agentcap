@@ -709,7 +709,7 @@ async function phaseCompare() {
       steps: paySteps,
     },
     v1PayReference: v1,
-    hcuNote: "HCU (homomorphic compute units) are metered by the FHEVM host (coprocessor) and are not exposed in BSC transaction receipts or block data; the observable on-chain proxy is gasUsed. Static FHE op profile per function: pay = 5 FHE ops (FHE.sub, FHE.le, FHE.select, FHE.add, FHE.sub) + 1 fromExternal + ACL grants (allowThis x3, allow x5, allowTransient x1); setBudget/topUp = 1 fromExternal + 1 pull + (topUp: 2 FHE.add) + ACL; withdrawRemaining = 1 transfer + 2 ACL; publishAudit = 1 makePubliclyDecryptable. The arithmetic op sequence is IDENTICAL for an approved and a clamped pay() call — no branch is taken on the encrypted comparison result.",
+    hcuNote: "HCU (homomorphic compute units) are metered by the FHEVM host (coprocessor) and are not exposed in BSC transaction receipts or block data; the observable on-chain proxy is gasUsed. Static FHE op profile per function: pay = 5 FHE ops (FHE.sub, FHE.le, FHE.select, FHE.add, FHE.sub) + 1 fromExternal + ACL grants (allowThis x3, allow x4, allowTransient x1); setBudget/topUp = 1 fromExternal + 1 pull + (topUp: 2 FHE.add) + ACL; withdrawRemaining = 1 transfer + 2 ACL; publishAudit = 1 makePubliclyDecryptable. The arithmetic op sequence is IDENTICAL for an approved and a clamped pay() call — no branch is taken on the encrypted comparison result.",
   };
   saveState();
   console.log(JSON.stringify(state.gasComparison, null, 2));

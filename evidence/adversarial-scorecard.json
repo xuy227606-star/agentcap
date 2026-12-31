@@ -1,7 +1,7 @@
 {
   "project": "AgentCap v2 — pre-registered adversarial scorecard (7 attacks, real BSC testnet evidence)",
   "title": "7-attack adversarial scorecard — AgentCap v2 (with v1 reference)",
-  "generatedAt": "2026-12-31T12:33:07.933Z",
+  "generatedAt": "2026-12-31T12:54:32.199Z",
   "generator": "script/build-scorecard.mjs (node, zero dependencies)",
   "network": {
     "name": "BSC testnet",
@@ -39,7 +39,7 @@
     "epoch2Clamped": 20,
     "v1PayTxs": 3,
     "v1TxsTotal": 10,
-    "reReadAtBlock": 151685521
+    "reReadAtBlock": 151688372
   },
   "v2PayEvidence": [
     {
@@ -566,7 +566,7 @@
           "clamped": 21,
           "note": "epoch 1 N=3 (2 approved incl. the cold first pay, 1 clamped) + epoch 2 large sample N=40 steady-state (20 approved + 20 clamped, interleaved, constant gasLimit 1.6M) + 1 cold first pay excluded"
         },
-        "hcuNote": "HCU (homomorphic compute units) are metered by the FHEVM host (coprocessor) and are not exposed in BSC transaction receipts or block data; the observable on-chain proxy is gasUsed. Static FHE op profile per function: pay = 5 FHE ops (FHE.sub, FHE.le, FHE.select, FHE.add, FHE.sub) + 1 fromExternal + ACL grants (allowThis x3, allow x5, allowTransient x1); setBudget/topUp = 1 fromExternal + 1 pull + (topUp: 2 FHE.add) + ACL; withdrawRemaining = 1 transfer + 2 ACL; publishAudit = 1 makePubliclyDecryptable. The arithmetic op sequence is IDENTICAL for an approved and a clamped pay() call — no branch is taken on the encrypted comparison result.",
+        "hcuNote": "HCU (homomorphic compute units) are metered by the FHEVM host (coprocessor) and are not exposed in BSC transaction receipts or block data; the observable on-chain proxy is gasUsed. Static FHE op profile per function: pay = 5 FHE ops (FHE.sub, FHE.le, FHE.select, FHE.add, FHE.sub) + 1 fromExternal + ACL grants (allowThis x3, allow x4, allowTransient x1); setBudget/topUp = 1 fromExternal + 1 pull + (topUp: 2 FHE.add) + ACL; withdrawRemaining = 1 transfer + 2 ACL; publishAudit = 1 makePubliclyDecryptable. The arithmetic op sequence is IDENTICAL for an approved and a clamped pay() call — no branch is taken on the encrypted comparison result.",
         "epoch2GasSample": {
           "evidence": "evidence/gas-sample-v2-bsc-testnet.json",
           "stats": "evidence/gas-sample-stats.json",
@@ -740,7 +740,7 @@
         "status": "reverted",
         "gasUsed": 36320,
         "logsEmitted": 0,
-        "paymentCountAfter": "3 (at the time of the blocked attempt, epoch 1 — now 44 after the epoch 2 gas sample)",
+        "paymentCountAfter": "3 (at the time of the blocked attempt, epoch 1 — now 46 after the epoch 2 gas sample)",
         "revert": "VendorNotAllowed(address)",
         "revertSelector": "0x2f4ac3f6",
         "policyAtThatTime": {
@@ -910,7 +910,7 @@
         {
           "v2RevokeTx": "0x890b88407f4de36a84cc4fef8a4b81f61dc3e0f3ee31b80aaa80d1958ff8de78",
           "v1RevokeTx": "0xe663672e7adf65200ecc2074c74594ba99e6bdc9e1c1989cac0b72be1f17ab84",
-          "liveBlock": 151685521
+          "liveBlock": 151688372
         }
       ]
     }
@@ -932,13 +932,13 @@
     ]
   },
   "liveRecheck": {
-    "checkedAt": "2026-12-31T12:33:06.822Z",
-    "blockNumber": 151685521,
+    "checkedAt": "2026-12-31T12:54:31.075Z",
+    "blockNumber": 151688372,
     "v2CodePresent": true,
     "v2CodeBytes": 8876,
     "owner": "0x533c87207f83926afe136ee3464c2a63f87d14dc",
     "token": "0xbd875fbc6048461f703691793049da082cef9e78",
-    "paymentCount": 44,
+    "paymentCount": 46,
     "agent": {
       "address": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
       "statusCode": 1,

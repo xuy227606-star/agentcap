@@ -20,7 +20,7 @@
     </div>
     <div class="top-right">
       <a class="badge-live" id="modeBadge" href="https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#code" target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>AgentCapV2 0xB8BA…EC13 · Verified Exact Match ↗</a>
-      <a class="badge-sim" href="https://github.com/xuy227606-star/agentcap#readme" target="_blank" rel="noopener" style="text-decoration:none"><span class="dot" aria-hidden="true"></span>39/39 tests · 7-attack scorecard · N=40 gas sample</a>
+      <a class="badge-sim" href="https://github.com/xuy227606-star/agentcap#readme" target="_blank" rel="noopener" style="text-decoration:none"><span class="dot" aria-hidden="true"></span>39/39 tests · 7-attack scorecard · N=40 gas sample · live MCP $4 / $15</a>
     </div>
   </header>
 
@@ -40,11 +40,68 @@
   <!-- ===================================================================== -->
   <section class="view active" id="view-judge" role="tabpanel" aria-labelledby="tabBtnJudge">
 
+    <!-- ============ 60-SECOND JUDGE STRIP · top of the Judge Mode first screen ============ -->
+    <section class="judge-strip" id="judgeStrip" aria-labelledby="judgeStripTitle">
+      <div class="judge-strip-head">
+        <span class="judge-strip-title" id="judgeStripTitle">⏱ 60-Second Judge Strip</span>
+        <span class="judge-strip-sub">6 things to tick off in under a minute — every line points at the on-chain proof or the evidence file</span>
+        <span class="pill ok" id="judgeStripCount">paymentCount —</span>
+      </div>
+      <ol class="judge-strip-list">
+        <li class="js-item">
+          <span class="js-check" aria-hidden="true">✅</span>
+          <div class="js-body">
+            <strong>Budget is encrypted on-chain (<code>euint64</code>)</strong>
+            <span class="js-proof"><code>budgetOf</code> / <code>spentOf</code> / <code>remainingOf</code> return 32-byte ciphertext handles — no plaintext amount is ever stored or emitted. <a href="https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#readContract" target="_blank" rel="noopener">BscScan · readContract ↗</a></span>
+          </div>
+        </li>
+        <li class="js-item">
+          <span class="js-check" aria-hidden="true">✅</span>
+          <div class="js-body">
+            <strong>Agent never sees <code>budget</code> / <code>spent</code> / <code>remaining</code> (MCP + ACL)</strong>
+            <span class="js-proof">Agent user-decrypt on those handles is denied (<code>NotEntitledError</code>) and every MCP response carries <b>0 balance keys · 0 handles</b>. <a href="https://github.com/xuy227606-star/agentcap/blob/main/mcp/LIVE-DEMO-TRANSCRIPT.md" target="_blank" rel="noopener">mcp/LIVE-DEMO-TRANSCRIPT.md ↗</a> · <a href="#scorecard">scorecard A6 ↓</a></span>
+          </div>
+        </li>
+        <li class="js-item">
+          <span class="js-check" aria-hidden="true">✅</span>
+          <div class="js-body">
+            <strong>Approved payment executes (<code>$200</code> / <code>$250</code> + live MCP <code>$4</code>)</strong>
+            <span class="js-proof">pay #1 <a href="https://testnet.bscscan.com/tx/0x97e04e5fcf783a87e28f01b4b04ffda350b87c9bdd595bb7f0d5af1fd379c76c" target="_blank" rel="noopener">$200 → ok=true ↗</a> · pay #2 <a href="https://testnet.bscscan.com/tx/0xbf18036e2ddb7a0e540aca3b8436dfb23be09c89a2e86d273c403807da6ddbf5" target="_blank" rel="noopener">$250 → ok=true ↗</a> · live MCP <span id="stripLiveApproved">agentcap_pay(mode="live") $4 → approved</span></span>
+          </div>
+        </li>
+        <li class="js-item">
+          <span class="js-check" aria-hidden="true">✅</span>
+          <div class="js-body">
+            <strong>Over-budget payment silently clamps to <code>$0</code> (never reverts)</strong>
+            <span class="js-proof">pay #3 <a href="https://testnet.bscscan.com/tx/0xbe9eb847747dd7fdfcc4f59712fc530dd9543af7015b0a805d7b5244605b7d4f" target="_blank" rel="noopener">$100 &gt; $50 → clamped ↗</a> and live MCP <span id="stripLiveClamped">$15 → clamped to $0</span>: mined <code>status=1</code>, identical 4-topic <code>PaymentAttempt</code>, <code>ok=false</code> decryptable only by agent &amp; owner.</span>
+          </div>
+        </li>
+        <li class="js-item">
+          <span class="js-check" aria-hidden="true">✅</span>
+          <div class="js-body">
+            <strong>On-chain observers can't tell (<code>N=40</code> gas <code>p=0.407</code>, <code>3/3</code> handle ≠ calldata, <code>29/29</code> logs)</strong>
+            <span class="js-proof">Gas-only classifier at chance — 57.5% in-sample, permutation p=0.407, AUC 0.544; transferred handle ≠ calldata input 3/3 byte-wise; all steady pays share one 29-log shape. <a href="#scorecard">attacks A1–A4 ↓</a></span>
+          </div>
+        </li>
+        <li class="js-item">
+          <span class="js-check" aria-hidden="true">✅</span>
+          <div class="js-body">
+            <strong>Real attacks &amp; limits published (<code>6 resist · 1 leaks by design</code> + <code>ok</code> oracle noted honestly)</strong>
+            <span class="js-proof">7 pre-registered attacks on real testnet evidence; the plaintext allowlist revert leaks by design; the agent's own <code>ok</code>-flag oracle is disclosed with its v3 mitigation. <a href="./scorecard.json" target="_blank" rel="noopener">scorecard.json ↗</a> · <a href="https://github.com/xuy227606-star/agentcap#readme" target="_blank" rel="noopener">README limitations ↗</a></span>
+          </div>
+        </li>
+      </ol>
+      <div class="judge-strip-live" id="judgeStripLive">
+        <span class="js-live-tag">LIVE MCP</span>
+        <span id="judgeStripLiveBody">Loading live MCP evidence (mcp-live-demo-v2.json)…</span>
+      </div>
+    </section>
+
     <p class="deploy-strip">
       <span class="pill ok">LIVE · BSC testnet (chain 97) · read-only</span>
       AgentCapV2 <a href="https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#code" target="_blank" rel="noopener"><code>0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13</code> ↗</a>
       · deploy tx <a href="https://testnet.bscscan.com/tx/0x4d11c2ea489d536f3a194b9e5a0a3106a1a4a7ac80e1d24c522fea7d4b19021e" target="_blank" rel="noopener"><code>0x4d11c2ea…b19021e</code> ↗</a>
-      · owner <code>0x533C…14DC</code> · token cUSDCMock <code>0xbD87…9e78</code> (<strong>testnet token ≠ cUSDT, the competition prize token</strong>) · 13 tx epoch-1 rehearsal + 44 tx epoch-2 gas sample (41 pays)
+      · owner <code>0x533C…14DC</code> · token cUSDCMock <code>0xbD87…9e78</code> (<strong>testnet token ≠ cUSDT, the competition prize token</strong>) · 13 tx epoch-1 rehearsal + 44 tx epoch-2 gas sample (41 pays) + 2 live MCP pays (paymentId 45–46 → paymentCount 46)
       <br /><span class="hint"><strong>Judge Mode</strong> calls the public BSC testnet RPC (<code>eth_call</code>, <code>eth_getTransactionByHash</code>, <code>eth_getTransactionReceipt</code>) from your browser: live <code>AgentCapV2</code> state (<strong>Epoch 2 is Active right now</strong>), the 7-attack scorecard, a one-click recompute of <code>ConfidentialTransfer</code> handle ≠ calldata, the 13-tx epoch-1 rehearsal table and the epoch-2 N=40 gas sample. Nothing here is taken on trust from a screenshot. The three-panel <strong>Simulation mode</strong> and the v1 wallet panel are separate tabs.</span>
     </p>
 
@@ -62,7 +119,7 @@
         <div class="table-wrap">
           <table class="wiring-table live-table"><tbody id="judgeStateBody"><tr><td>Reading AgentCapV2 from the BSC testnet RPC…</td><td></td></tr></tbody></table>
         </div>
-        <p class="hint">Raw <code>eth_call</code>: <code>owner()</code> · <code>token()</code> · <code>paymentCount()</code> · <code>statusOf(agent)</code> · <code>isActive</code> · <code>isFunded</code> · <code>isAudited</code> · <code>epochOf</code> · <code>isAllowlistEnforced</code> · <code>isVendorAllowed</code> · <code>cUSDCMock.isOperator(owner, V2)</code> · <code>cUSDCMock.isOperator(owner, v1)</code>. Agent = rehearsal agent <code>0x3991…5c6c</code>. <strong>Live state: Epoch 2 is Active</strong> — the gas-sample epoch (budget $31 → spent $21 → remaining $10, 41 pays: 20 approved + 20 clamped + 1 cold first) with <strong><code>setOperator(owner, AgentCapV2) = false</code></strong> (token pull right revoked) and a post-revoke <code>pay()</code> eth_call still succeeding. Epoch 1 (withdrawn, $500 → $450 → $50 returned, <code>publishAudit</code>) remains as historical evidence.</p>
+        <p class="hint">Raw <code>eth_call</code>: <code>owner()</code> · <code>token()</code> · <code>paymentCount()</code> · <code>statusOf(agent)</code> · <code>isActive</code> · <code>isFunded</code> · <code>isAudited</code> · <code>epochOf</code> · <code>isAllowlistEnforced</code> · <code>isVendorAllowed</code> · <code>cUSDCMock.isOperator(owner, V2)</code> · <code>cUSDCMock.isOperator(owner, v1)</code>. Agent = rehearsal agent <code>0x3991…5c6c</code>. <strong>Live state: Epoch 2 is Active</strong> — the gas-sample epoch (budget $31 → spent $21 → remaining $10, 41 pays: 20 approved + 20 clamped + 1 cold first), then 2 live MCP pays through <code>agentcap_pay(mode="live")</code>: $4 approved (paymentId 45, spent $25 / remaining $6) and $15 clamped to $0 (paymentId 46, no change) — now <strong>43 pays in epoch 2, paymentCount 46</strong> — with <strong><code>setOperator(owner, AgentCapV2) = false</code></strong> (token pull right revoked). Epoch 1 (withdrawn, $500 → $450 → $50 returned, <code>publishAudit</code>) remains as historical evidence.</p>
       </div>
 
       <div class="state-box">
@@ -109,7 +166,7 @@
         <span class="pill ok">N=40 steady · classifier at chance</span>
       </div>
       <ul class="rehearsal-list" id="judgeGasSample"><li>Loading gas sample from scorecard.json…</li></ul>
-      <p class="hint">Sources: <a href="https://github.com/xuy227606-star/agentcap/blob/main/evidence/gas-sample-v2-bsc-testnet.json" target="_blank" rel="noopener">evidence/gas-sample-v2-bsc-testnet.json</a> (all 41 pay txs, blocks, gasUsed, calldata zero bytes, decrypts) · <a href="https://github.com/xuy227606-star/agentcap/blob/main/evidence/gas-sample-stats.json" target="_blank" rel="noopener">evidence/gas-sample-stats.json</a> · generator <code>script/gas-stats.py</code>. Epoch 2 final on-chain state: <code>statusOf = 1 (Active)</code>, <code>isActive = true</code>, <code>epochOf = 2</code>, <code>isAllowlistEnforced = true</code>, <code>cUSDCMock.isOperator(owner, AgentCapV2) = false</code>, <code>paymentCount = 44</code>.</p>
+      <p class="hint">Sources: <a href="https://github.com/xuy227606-star/agentcap/blob/main/evidence/gas-sample-v2-bsc-testnet.json" target="_blank" rel="noopener">evidence/gas-sample-v2-bsc-testnet.json</a> (all 41 pay txs, blocks, gasUsed, calldata zero bytes, decrypts) · <a href="https://github.com/xuy227606-star/agentcap/blob/main/evidence/gas-sample-stats.json" target="_blank" rel="noopener">evidence/gas-sample-stats.json</a> · generator <code>script/gas-stats.py</code>. Epoch 2 final on-chain state at the end of the gas sample: <code>statusOf = 1 (Active)</code>, <code>isActive = true</code>, <code>epochOf = 2</code>, <code>isAllowlistEnforced = true</code>, <code>cUSDCMock.isOperator(owner, AgentCapV2) = false</code>, <code>paymentCount = 44</code>. After the 2 live MCP pays the live <code>paymentCount</code> reads <strong>46</strong> (ids 45–46) and epoch 2 is still Active — see the 60-Second Judge Strip above and <a href="https://github.com/xuy227606-star/agentcap/blob/main/mcp/LIVE-DEMO-TRANSCRIPT.md" target="_blank" rel="noopener">mcp/LIVE-DEMO-TRANSCRIPT.md</a>.</p>
     </div>
   </section>
 

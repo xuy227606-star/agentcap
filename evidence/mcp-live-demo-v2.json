@@ -1,0 +1,926 @@
+{
+  "project": "AgentCap v2 — MCP live testnet signing (real BSC testnet tx through MCP tools/call agentcap_pay mode=live)",
+  "ranAt": "2026-12-31T12:53:37.878Z",
+  "transport": "MCP stdio JSON-RPC 2.0 — node mcp/server.mjs, driven by mcp/live-demo.mjs",
+  "chainId": 97,
+  "network": "BSC testnet",
+  "rpc": "https://bsc-testnet-dataseed.bnbchain.org",
+  "explorer": "https://testnet.bscscan.com",
+  "contracts": {
+    "AgentCapV2": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+    "cUSDCMock": "0xbD875FBC6048461f703691793049Da082CeF9e78"
+  },
+  "participants": {
+    "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67F2b2fd5c6c",
+    "vendorA": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+    "vendorB": "0xCdDF5e0CdE020464C8DBd6BFc9Fcd6707D834d28",
+    "owner_is_not_loaded": "only the agent key is given to the MCP server"
+  },
+  "envGate": {
+    "AGENTCAP_LIVE_TESTNET": "1",
+    "AGENTCAP_BSC_TESTNET_AGENT_PK": "provided via vault env (value never printed, never written to disk)",
+    "chainPin": "eth_chainId must equal 97 in-process before encryption/signing; any other chain → ChainMismatch, nothing signed",
+    "keyPin": "private key must derive the rehearsal agent 0x3991…5c6c; any other key → AgentKeyMismatch",
+    "defaultWithoutGate": "mode=live → LiveSigningDisabled (read-only, no signing)"
+  },
+  "livePayments": [
+    {
+      "step": "pay $4 → vendorA (expected: approved)",
+      "requestedUsdc": 4,
+      "mode": "live",
+      "network": "BSC testnet",
+      "chainId": 97,
+      "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+      "amountUsdc": 4,
+      "txHash": "0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f",
+      "explorer": "https://testnet.bscscan.com/tx/0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f",
+      "blockNumber": 151688106,
+      "blockTimestampIso": "2026-12-31T12:52:30.000Z",
+      "gasUsed": 975504,
+      "gasLimit": 1600000,
+      "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+      "status": "success",
+      "paymentId": 45,
+      "logsCount": 29,
+      "ok": true,
+      "clamped": false,
+      "okFlag": {
+        "decryptedValue": true,
+        "process": "off-chain FHEVM user-decrypt (Zama relayer, EIP-712) of paymentOkOf(paymentId) by the agent",
+        "entitled": [
+          "agent",
+          "owner"
+        ]
+      },
+      "privacy": "public receipt fields + own ok flag only — no budget/spent/remaining and no encrypted handle returned",
+      "note": "approved: paid = amount on ciphertext"
+    },
+    {
+      "step": "pay $15 → vendorA (expected: clamped to $0, never reverts)",
+      "requestedUsdc": 15,
+      "mode": "live",
+      "network": "BSC testnet",
+      "chainId": 97,
+      "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+      "amountUsdc": 15,
+      "txHash": "0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761",
+      "explorer": "https://testnet.bscscan.com/tx/0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761",
+      "blockNumber": 151688168,
+      "blockTimestampIso": "2026-12-31T12:52:58.000Z",
+      "gasUsed": 975516,
+      "gasLimit": 1600000,
+      "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+      "status": "success",
+      "paymentId": 46,
+      "logsCount": 29,
+      "ok": false,
+      "clamped": true,
+      "okFlag": {
+        "decryptedValue": false,
+        "process": "off-chain FHEVM user-decrypt (Zama relayer, EIP-712) of paymentOkOf(paymentId) by the agent",
+        "entitled": [
+          "agent",
+          "owner"
+        ]
+      },
+      "privacy": "public receipt fields + own ok flag only — no budget/spent/remaining and no encrypted handle returned",
+      "note": "clamped: paid = encrypted 0, no revert, same uniform PaymentAttempt event"
+    }
+  ],
+  "negativeControl": {
+    "step": "pay $1 → vendorB (non-allowlisted)",
+    "ok": false,
+    "error": "VendorNotAllowed",
+    "mode": "live",
+    "vendor": "0xCdDF5e0CdE020464C8DBd6BFc9Fcd6707D834d28",
+    "requestedUsdc": 1,
+    "txHash": null,
+    "note": "plaintext allowlist policy refusal (no tx sent, no payment id consumed, no balance read)"
+  },
+  "statusBefore": {
+    "ok": true,
+    "chainId": 97,
+    "blockNumber": 151688071,
+    "contract": {
+      "v2": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+      "v1_archived": "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+      "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+      "owner": "0x533c87207f83926afe136ee3464c2a63f87d14dc"
+    },
+    "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+    "status": "Active",
+    "statusCode": 1,
+    "active": true,
+    "funded": true,
+    "audited": false,
+    "paymentCount": 44,
+    "epoch": 2,
+    "allowlist": {
+      "enforced": true,
+      "vendorA_allowed": true,
+      "vendorB_allowed": false
+    },
+    "privacy": "public metadata only — budget, spent, remaining and their handles are never returned to the agent"
+  },
+  "statusAfterPay4": {
+    "ok": true,
+    "chainId": 97,
+    "blockNumber": 151688127,
+    "contract": {
+      "v2": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+      "v1_archived": "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+      "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+      "owner": "0x533c87207f83926afe136ee3464c2a63f87d14dc"
+    },
+    "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+    "status": "Active",
+    "statusCode": 1,
+    "active": true,
+    "funded": true,
+    "audited": false,
+    "paymentCount": 45,
+    "epoch": 2,
+    "allowlist": {
+      "enforced": true,
+      "vendorA_allowed": true,
+      "vendorB_allowed": false
+    },
+    "privacy": "public metadata only — budget, spent, remaining and their handles are never returned to the agent"
+  },
+  "statusAfterPay15": {
+    "ok": true,
+    "chainId": 97,
+    "blockNumber": 151688188,
+    "contract": {
+      "v2": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+      "v1_archived": "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+      "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+      "owner": "0x533c87207f83926afe136ee3464c2a63f87d14dc"
+    },
+    "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+    "status": "Active",
+    "statusCode": 1,
+    "active": true,
+    "funded": true,
+    "audited": false,
+    "paymentCount": 46,
+    "epoch": 2,
+    "allowlist": {
+      "enforced": true,
+      "vendorA_allowed": true,
+      "vendorB_allowed": false
+    },
+    "privacy": "public metadata only — budget, spent, remaining and their handles are never returned to the agent"
+  },
+  "receipts": [
+    {
+      "ok": true,
+      "found": true,
+      "paymentId": 45,
+      "contract": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+      "txHash": "0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f",
+      "blockNumber": 151688106,
+      "explorer": "https://testnet.bscscan.com/tx/0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f",
+      "event": {
+        "name": "PaymentAttempt",
+        "topics": 4,
+        "data": "0x",
+        "agent": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+        "vendor": "0xda1c373776c2ce9963a0aa22ada4f597da486e8a"
+      },
+      "tx": {
+        "status": "success",
+        "gasUsed": 975504,
+        "logsInTx": 29
+      },
+      "okFlag": {
+        "decryptedValue": true,
+        "process": "off-chain FHEVM user-decrypt (Zama relayer, EIP-712)",
+        "entitled": [
+          "agent",
+          "owner"
+        ],
+        "source": "live agent user-decrypt (agentcap_receipt, opt-in live env)"
+      },
+      "privacy": "no budget/spent/remaining returned"
+    },
+    {
+      "ok": true,
+      "found": true,
+      "paymentId": 46,
+      "contract": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+      "txHash": "0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761",
+      "blockNumber": 151688168,
+      "explorer": "https://testnet.bscscan.com/tx/0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761",
+      "event": {
+        "name": "PaymentAttempt",
+        "topics": 4,
+        "data": "0x",
+        "agent": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+        "vendor": "0xda1c373776c2ce9963a0aa22ada4f597da486e8a"
+      },
+      "tx": {
+        "status": "success",
+        "gasUsed": 975516,
+        "logsInTx": 29
+      },
+      "okFlag": {
+        "decryptedValue": false,
+        "process": "off-chain FHEVM user-decrypt (Zama relayer, EIP-712)",
+        "entitled": [
+          "agent",
+          "owner"
+        ],
+        "source": "live agent user-decrypt (agentcap_receipt, opt-in live env)"
+      },
+      "privacy": "no budget/spent/remaining returned"
+    }
+  ],
+  "privacyAssertion": {
+    "agentVisibleResponsesScanned": 8,
+    "balanceKeysFound": 0,
+    "encryptedHandlesFound": 0,
+    "allowed32ByteHex": "transaction hashes only (public receipts)",
+    "note": "0 budget/spent/remaining keys and 0 encrypted handles in any agent-visible MCP response",
+    "pass": true
+  },
+  "session": [
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-06-18",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "agentcap-live-demo",
+            "version": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "result": {
+          "protocolVersion": "2025-06-18",
+          "capabilities": {
+            "tools": {
+              "listChanged": false
+            }
+          },
+          "serverInfo": {
+            "name": "agentcap-mcp",
+            "version": "2.0.0"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/list",
+        "params": {}
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "name": "agentcap_status",
+              "description": "Read AgentCapV2 status for an agent slot straight from BSC testnet (chain 97): contract address, lifecycle status (Unfunded/Active/Withdrawn), active flag, paymentCount, epoch, audited flag and the vendor allowlist switch. Public metadata only — budget / spent / remaining and their handles are NEVER returned to the agent.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "string",
+                    "description": "Agent address (0x…40 hex). Defaults to the rehearsal agent 0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "agentcap_pay",
+              "description": "Attempt an encrypted payment from the agent's budget. Flow on chain: the agent encrypts the amount as euint64 + inputProof through the Zama FHEVM relayer, then calls AgentCapV2.pay(vendor, encAmount, inputProof). The contract computes ok = (amount <= remaining) and paid = ok ? amount : 0 on ciphertext; an over-budget attempt is clamped to an encrypted zero and NEVER reverts; only the agent and owner can decrypt the ok flag. This server is read-only: mode=replay returns the real recorded BSC testnet E2E receipt for the next (or given) paymentId — { ok, clamped, txHash }; mode=dry-run computes ok against the recorded epoch ledger without sending a tx; a non-allowlisted vendor returns { error: 'VendorNotAllowed' }; mode=live is disabled (no key, no signing).",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "vendor": {
+                    "type": "string",
+                    "description": "Vendor address. In replay, the recorded non-allowlisted vendor returns the recorded VendorNotAllowed revert."
+                  },
+                  "amountUsdc": {
+                    "type": "number",
+                    "description": "Requested amount in USDC (6 decimals on cUSDCMock). Used by dry-run; replay returns the recorded amount."
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "replay",
+                      "dry-run",
+                      "live"
+                    ],
+                    "description": "replay (default) reads the recorded real receipt; dry-run simulates ok/clamped without a tx; live is disabled in this read-only server."
+                  },
+                  "paymentId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Replay a specific recorded payment id (1..3). Omit to take the next attempt in order."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "agentcap_receipt",
+              "description": "Read the on-chain PaymentAttempt event for a paymentId of AgentCapV2 (eth_getLogs on BSC testnet) plus the recorded off-chain user-decryption status of that attempt's ok flag (decryptable by agent and owner only). Never returns budget/spent/remaining.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "paymentId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Payment id (1-based, paymentCount() is the number of attempts so far)."
+                  }
+                },
+                "required": [
+                  "paymentId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "agentcap_status",
+          "arguments": {}
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"ok\":true,\"chainId\":97,\"blockNumber\":151688071,\"contract\":{\"v2\":\"0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13\",\"v1_archived\":\"0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0\",\"token\":\"0xbd875fbc6048461f703691793049da082cef9e78\",\"owner\":\"0x533c87207f83926afe136ee3464c2a63f87d14dc\"},\"agent\":\"0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c\",\"status\":\"Active\",\"statusCode\":1,\"active\":true,\"funded\":true,\"audited\":false,\"paymentCount\":44,\"epoch\":2,\"allowlist\":{\"enforced\":true,\"vendorA_allowed\":true,\"vendorB_allowed\":false},\"privacy\":\"public metadata only — budget, spent, remaining and their handles are never returned to the agent\"}"
+            }
+          ],
+          "structuredContent": {
+            "ok": true,
+            "chainId": 97,
+            "blockNumber": 151688071,
+            "contract": {
+              "v2": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+              "v1_archived": "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+              "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+              "owner": "0x533c87207f83926afe136ee3464c2a63f87d14dc"
+            },
+            "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+            "status": "Active",
+            "statusCode": 1,
+            "active": true,
+            "funded": true,
+            "audited": false,
+            "paymentCount": 44,
+            "epoch": 2,
+            "allowlist": {
+              "enforced": true,
+              "vendorA_allowed": true,
+              "vendorB_allowed": false
+            },
+            "privacy": "public metadata only — budget, spent, remaining and their handles are never returned to the agent"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "agentcap_pay",
+          "arguments": {
+            "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+            "amountUsdc": 4,
+            "mode": "live"
+          }
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"mode\":\"live\",\"network\":\"BSC testnet\",\"chainId\":97,\"vendor\":\"0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a\",\"amountUsdc\":4,\"txHash\":\"0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f\",\"explorer\":\"https://testnet.bscscan.com/tx/0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f\",\"blockNumber\":151688106,\"blockTimestampIso\":\"2026-12-31T12:52:30.000Z\",\"gasUsed\":975504,\"gasLimit\":1600000,\"from\":\"0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c\",\"status\":\"success\",\"paymentId\":45,\"logsCount\":29,\"ok\":true,\"clamped\":false,\"okFlag\":{\"decryptedValue\":true,\"process\":\"off-chain FHEVM user-decrypt (Zama relayer, EIP-712) of paymentOkOf(paymentId) by the agent\",\"entitled\":[\"agent\",\"owner\"]},\"privacy\":\"public receipt fields + own ok flag only — no budget/spent/remaining and no encrypted handle returned\",\"note\":\"approved: paid = amount on ciphertext\"}"
+            }
+          ],
+          "structuredContent": {
+            "mode": "live",
+            "network": "BSC testnet",
+            "chainId": 97,
+            "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+            "amountUsdc": 4,
+            "txHash": "0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f",
+            "explorer": "https://testnet.bscscan.com/tx/0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f",
+            "blockNumber": 151688106,
+            "blockTimestampIso": "2026-12-31T12:52:30.000Z",
+            "gasUsed": 975504,
+            "gasLimit": 1600000,
+            "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+            "status": "success",
+            "paymentId": 45,
+            "logsCount": 29,
+            "ok": true,
+            "clamped": false,
+            "okFlag": {
+              "decryptedValue": true,
+              "process": "off-chain FHEVM user-decrypt (Zama relayer, EIP-712) of paymentOkOf(paymentId) by the agent",
+              "entitled": [
+                "agent",
+                "owner"
+              ]
+            },
+            "privacy": "public receipt fields + own ok flag only — no budget/spent/remaining and no encrypted handle returned",
+            "note": "approved: paid = amount on ciphertext"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "agentcap_status",
+          "arguments": {}
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"ok\":true,\"chainId\":97,\"blockNumber\":151688127,\"contract\":{\"v2\":\"0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13\",\"v1_archived\":\"0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0\",\"token\":\"0xbd875fbc6048461f703691793049da082cef9e78\",\"owner\":\"0x533c87207f83926afe136ee3464c2a63f87d14dc\"},\"agent\":\"0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c\",\"status\":\"Active\",\"statusCode\":1,\"active\":true,\"funded\":true,\"audited\":false,\"paymentCount\":45,\"epoch\":2,\"allowlist\":{\"enforced\":true,\"vendorA_allowed\":true,\"vendorB_allowed\":false},\"privacy\":\"public metadata only — budget, spent, remaining and their handles are never returned to the agent\"}"
+            }
+          ],
+          "structuredContent": {
+            "ok": true,
+            "chainId": 97,
+            "blockNumber": 151688127,
+            "contract": {
+              "v2": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+              "v1_archived": "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+              "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+              "owner": "0x533c87207f83926afe136ee3464c2a63f87d14dc"
+            },
+            "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+            "status": "Active",
+            "statusCode": 1,
+            "active": true,
+            "funded": true,
+            "audited": false,
+            "paymentCount": 45,
+            "epoch": 2,
+            "allowlist": {
+              "enforced": true,
+              "vendorA_allowed": true,
+              "vendorB_allowed": false
+            },
+            "privacy": "public metadata only — budget, spent, remaining and their handles are never returned to the agent"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-06-18",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "agentcap-live-demo",
+            "version": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "result": {
+          "protocolVersion": "2025-06-18",
+          "capabilities": {
+            "tools": {
+              "listChanged": false
+            }
+          },
+          "serverInfo": {
+            "name": "agentcap-mcp",
+            "version": "2.0.0"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/list",
+        "params": {}
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "name": "agentcap_status",
+              "description": "Read AgentCapV2 status for an agent slot straight from BSC testnet (chain 97): contract address, lifecycle status (Unfunded/Active/Withdrawn), active flag, paymentCount, epoch, audited flag and the vendor allowlist switch. Public metadata only — budget / spent / remaining and their handles are NEVER returned to the agent.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "string",
+                    "description": "Agent address (0x…40 hex). Defaults to the rehearsal agent 0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "agentcap_pay",
+              "description": "Attempt an encrypted payment from the agent's budget. Flow on chain: the agent encrypts the amount as euint64 + inputProof through the Zama FHEVM relayer, then calls AgentCapV2.pay(vendor, encAmount, inputProof). The contract computes ok = (amount <= remaining) and paid = ok ? amount : 0 on ciphertext; an over-budget attempt is clamped to an encrypted zero and NEVER reverts; only the agent and owner can decrypt the ok flag. This server is read-only: mode=replay returns the real recorded BSC testnet E2E receipt for the next (or given) paymentId — { ok, clamped, txHash }; mode=dry-run computes ok against the recorded epoch ledger without sending a tx; a non-allowlisted vendor returns { error: 'VendorNotAllowed' }; mode=live is disabled (no key, no signing).",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "vendor": {
+                    "type": "string",
+                    "description": "Vendor address. In replay, the recorded non-allowlisted vendor returns the recorded VendorNotAllowed revert."
+                  },
+                  "amountUsdc": {
+                    "type": "number",
+                    "description": "Requested amount in USDC (6 decimals on cUSDCMock). Used by dry-run; replay returns the recorded amount."
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "replay",
+                      "dry-run",
+                      "live"
+                    ],
+                    "description": "replay (default) reads the recorded real receipt; dry-run simulates ok/clamped without a tx; live is disabled in this read-only server."
+                  },
+                  "paymentId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Replay a specific recorded payment id (1..3). Omit to take the next attempt in order."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "agentcap_receipt",
+              "description": "Read the on-chain PaymentAttempt event for a paymentId of AgentCapV2 (eth_getLogs on BSC testnet) plus the recorded off-chain user-decryption status of that attempt's ok flag (decryptable by agent and owner only). Never returns budget/spent/remaining.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "paymentId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Payment id (1-based, paymentCount() is the number of attempts so far)."
+                  }
+                },
+                "required": [
+                  "paymentId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "agentcap_pay",
+          "arguments": {
+            "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+            "amountUsdc": 15,
+            "mode": "live"
+          }
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"mode\":\"live\",\"network\":\"BSC testnet\",\"chainId\":97,\"vendor\":\"0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a\",\"amountUsdc\":15,\"txHash\":\"0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761\",\"explorer\":\"https://testnet.bscscan.com/tx/0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761\",\"blockNumber\":151688168,\"blockTimestampIso\":\"2026-12-31T12:52:58.000Z\",\"gasUsed\":975516,\"gasLimit\":1600000,\"from\":\"0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c\",\"status\":\"success\",\"paymentId\":46,\"logsCount\":29,\"ok\":false,\"clamped\":true,\"okFlag\":{\"decryptedValue\":false,\"process\":\"off-chain FHEVM user-decrypt (Zama relayer, EIP-712) of paymentOkOf(paymentId) by the agent\",\"entitled\":[\"agent\",\"owner\"]},\"privacy\":\"public receipt fields + own ok flag only — no budget/spent/remaining and no encrypted handle returned\",\"note\":\"clamped: paid = encrypted 0, no revert, same uniform PaymentAttempt event\"}"
+            }
+          ],
+          "structuredContent": {
+            "mode": "live",
+            "network": "BSC testnet",
+            "chainId": 97,
+            "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+            "amountUsdc": 15,
+            "txHash": "0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761",
+            "explorer": "https://testnet.bscscan.com/tx/0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761",
+            "blockNumber": 151688168,
+            "blockTimestampIso": "2026-12-31T12:52:58.000Z",
+            "gasUsed": 975516,
+            "gasLimit": 1600000,
+            "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+            "status": "success",
+            "paymentId": 46,
+            "logsCount": 29,
+            "ok": false,
+            "clamped": true,
+            "okFlag": {
+              "decryptedValue": false,
+              "process": "off-chain FHEVM user-decrypt (Zama relayer, EIP-712) of paymentOkOf(paymentId) by the agent",
+              "entitled": [
+                "agent",
+                "owner"
+              ]
+            },
+            "privacy": "public receipt fields + own ok flag only — no budget/spent/remaining and no encrypted handle returned",
+            "note": "clamped: paid = encrypted 0, no revert, same uniform PaymentAttempt event"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "agentcap_status",
+          "arguments": {}
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"ok\":true,\"chainId\":97,\"blockNumber\":151688188,\"contract\":{\"v2\":\"0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13\",\"v1_archived\":\"0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0\",\"token\":\"0xbd875fbc6048461f703691793049da082cef9e78\",\"owner\":\"0x533c87207f83926afe136ee3464c2a63f87d14dc\"},\"agent\":\"0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c\",\"status\":\"Active\",\"statusCode\":1,\"active\":true,\"funded\":true,\"audited\":false,\"paymentCount\":46,\"epoch\":2,\"allowlist\":{\"enforced\":true,\"vendorA_allowed\":true,\"vendorB_allowed\":false},\"privacy\":\"public metadata only — budget, spent, remaining and their handles are never returned to the agent\"}"
+            }
+          ],
+          "structuredContent": {
+            "ok": true,
+            "chainId": 97,
+            "blockNumber": 151688188,
+            "contract": {
+              "v2": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+              "v1_archived": "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+              "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+              "owner": "0x533c87207f83926afe136ee3464c2a63f87d14dc"
+            },
+            "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+            "status": "Active",
+            "statusCode": 1,
+            "active": true,
+            "funded": true,
+            "audited": false,
+            "paymentCount": 46,
+            "epoch": 2,
+            "allowlist": {
+              "enforced": true,
+              "vendorA_allowed": true,
+              "vendorB_allowed": false
+            },
+            "privacy": "public metadata only — budget, spent, remaining and their handles are never returned to the agent"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "agentcap_receipt",
+          "arguments": {
+            "paymentId": 45
+          }
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"ok\":true,\"found\":true,\"paymentId\":45,\"contract\":\"0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13\",\"txHash\":\"0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f\",\"blockNumber\":151688106,\"explorer\":\"https://testnet.bscscan.com/tx/0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f\",\"event\":{\"name\":\"PaymentAttempt\",\"topics\":4,\"data\":\"0x\",\"agent\":\"0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c\",\"vendor\":\"0xda1c373776c2ce9963a0aa22ada4f597da486e8a\"},\"tx\":{\"status\":\"success\",\"gasUsed\":975504,\"logsInTx\":29},\"okFlag\":{\"decryptedValue\":true,\"process\":\"off-chain FHEVM user-decrypt (Zama relayer, EIP-712)\",\"entitled\":[\"agent\",\"owner\"],\"source\":\"live agent user-decrypt (agentcap_receipt, opt-in live env)\"},\"privacy\":\"no budget/spent/remaining returned\"}"
+            }
+          ],
+          "structuredContent": {
+            "ok": true,
+            "found": true,
+            "paymentId": 45,
+            "contract": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+            "txHash": "0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f",
+            "blockNumber": 151688106,
+            "explorer": "https://testnet.bscscan.com/tx/0x1a3da7aecab2c254daafb5bd77d7b22f7272d75f2ab4ec70c7d9ca4876950f4f",
+            "event": {
+              "name": "PaymentAttempt",
+              "topics": 4,
+              "data": "0x",
+              "agent": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+              "vendor": "0xda1c373776c2ce9963a0aa22ada4f597da486e8a"
+            },
+            "tx": {
+              "status": "success",
+              "gasUsed": 975504,
+              "logsInTx": 29
+            },
+            "okFlag": {
+              "decryptedValue": true,
+              "process": "off-chain FHEVM user-decrypt (Zama relayer, EIP-712)",
+              "entitled": [
+                "agent",
+                "owner"
+              ],
+              "source": "live agent user-decrypt (agentcap_receipt, opt-in live env)"
+            },
+            "privacy": "no budget/spent/remaining returned"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "agentcap_receipt",
+          "arguments": {
+            "paymentId": 46
+          }
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"ok\":true,\"found\":true,\"paymentId\":46,\"contract\":\"0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13\",\"txHash\":\"0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761\",\"blockNumber\":151688168,\"explorer\":\"https://testnet.bscscan.com/tx/0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761\",\"event\":{\"name\":\"PaymentAttempt\",\"topics\":4,\"data\":\"0x\",\"agent\":\"0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c\",\"vendor\":\"0xda1c373776c2ce9963a0aa22ada4f597da486e8a\"},\"tx\":{\"status\":\"success\",\"gasUsed\":975516,\"logsInTx\":29},\"okFlag\":{\"decryptedValue\":false,\"process\":\"off-chain FHEVM user-decrypt (Zama relayer, EIP-712)\",\"entitled\":[\"agent\",\"owner\"],\"source\":\"live agent user-decrypt (agentcap_receipt, opt-in live env)\"},\"privacy\":\"no budget/spent/remaining returned\"}"
+            }
+          ],
+          "structuredContent": {
+            "ok": true,
+            "found": true,
+            "paymentId": 46,
+            "contract": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+            "txHash": "0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761",
+            "blockNumber": 151688168,
+            "explorer": "https://testnet.bscscan.com/tx/0xb6d11ff458626905732ca745d959c11ced6b35661017eeb6fdc37952ea8b0761",
+            "event": {
+              "name": "PaymentAttempt",
+              "topics": 4,
+              "data": "0x",
+              "agent": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+              "vendor": "0xda1c373776c2ce9963a0aa22ada4f597da486e8a"
+            },
+            "tx": {
+              "status": "success",
+              "gasUsed": 975516,
+              "logsInTx": 29
+            },
+            "okFlag": {
+              "decryptedValue": false,
+              "process": "off-chain FHEVM user-decrypt (Zama relayer, EIP-712)",
+              "entitled": [
+                "agent",
+                "owner"
+              ],
+              "source": "live agent user-decrypt (agentcap_receipt, opt-in live env)"
+            },
+            "privacy": "no budget/spent/remaining returned"
+          }
+        }
+      }
+    },
+    {
+      "dir": "client→server",
+      "payload": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "agentcap_pay",
+          "arguments": {
+            "vendor": "0xCdDF5e0CdE020464C8DBd6BFc9Fcd6707D834d28",
+            "amountUsdc": 1,
+            "mode": "live"
+          }
+        }
+      }
+    },
+    {
+      "dir": "server→client",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"ok\":false,\"error\":\"VendorNotAllowed\",\"mode\":\"live\",\"vendor\":\"0xCdDF5e0CdE020464C8DBd6BFc9Fcd6707D834d28\",\"requestedUsdc\":1,\"txHash\":null,\"note\":\"plaintext allowlist policy refusal (no tx sent, no payment id consumed, no balance read)\"}"
+            }
+          ],
+          "structuredContent": {
+            "ok": false,
+            "error": "VendorNotAllowed",
+            "mode": "live",
+            "vendor": "0xCdDF5e0CdE020464C8DBd6BFc9Fcd6707D834d28",
+            "requestedUsdc": 1,
+            "txHash": null,
+            "note": "plaintext allowlist policy refusal (no tx sent, no payment id consumed, no balance read)"
+          }
+        }
+      }
+    }
+  ],
+  "postRunOwnerCheck": {
+    "what": "owner user-decrypt (EIP-712, off-chain, no tx) straight from chain after the MCP live session — confirms the on-ciphertext effect of the two MCP pays",
+    "result": {
+      "owner": "0x533C87207f83926afe136eE3464C2a63f87d14DC",
+      "block": 151688300,
+      "paymentCount": 46,
+      "statusOf": 1,
+      "isActive": true,
+      "epoch": 2,
+      "budgetUsdc": 31,
+      "spentUsdc": 25,
+      "remainingUsdc": 6,
+      "paymentOk45": true,
+      "paymentOk46": false,
+      "decryptedAt": "2026-12-31T12:53:58.713Z"
+    },
+    "interpretation": "budget $31 · spent $25 (+$4 approved from the MCP pay #45; the $15 MCP pay #46 was clamped to encrypted $0 so spent did not move) · remaining $6 · paymentOk(45)=true · paymentOk(46)=false · paymentCount 46 · epoch 2 still Active",
+    "note": "owner key never given to the MCP server; this check ran from a separate scratch script in /workspace/tmp/agentcap-live"
+  }
+}
