@@ -15,277 +15,366 @@
       <div class="logo" aria-hidden="true">🛡</div>
       <div>
         <h1>AgentCap</h1>
-        <p class="sub">Encrypted spend caps for AI agents · Zama FHEVM × BNB Smart Chain testnet (chain 97)</p>
+        <p class="sub">Encrypted spend caps for AI agents · AgentCapV2 on BNB Smart Chain testnet (chain 97) · Zama FHEVM 0.14.9</p>
       </div>
     </div>
     <div class="top-right">
-      <a class="badge-live" id="modeBadge" href="https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0" target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>Live on BSC Testnet · AgentCap 0x9523…21c0 ↗</a>
-      <button class="btn ghost small" id="btnReset" type="button">Reset simulation</button>
+      <a class="badge-live" id="modeBadge" href="https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#code" target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>AgentCapV2 0xB8BA…EC13 · Verified Exact Match ↗</a>
+      <a class="badge-sim" href="https://github.com/xuy227606-star/agentcap#readme" target="_blank" rel="noopener" style="text-decoration:none"><span class="dot" aria-hidden="true"></span>39/39 tests · 7-attack scorecard</a>
     </div>
   </header>
 
   <p class="hook">
     <strong>“An AI agent can pay vendors without anyone seeing its budget — the contract still stops it overspending.”</strong><br />
-    Design tradeoff: the cap is enforced on ciphertext — the contract blocks an overspend without ever knowing the budget, and only the owner can decrypt what is left.
+    The cap is enforced on ciphertext: an over-budget <code>pay()</code> moves an encrypted zero and <strong>never reverts</strong>, emitting the same 4-topic <code>PaymentAttempt</code> as an approved one. Only the owner can decrypt what is left. <strong>Judge Mode below reads AgentCapV2 straight from the public BSC testnet RPC — no wallet, no signature.</strong>
   </p>
 
-  <p class="deploy-strip">
-    <span class="pill ok">LIVE · BSC testnet (chain 97)</span>
-    AgentCap <a href="https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0" target="_blank" rel="noopener"><code>0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0</code> ↗</a>
-    · deploy tx <a href="https://testnet.bscscan.com/tx/0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1" target="_blank" rel="noopener"><code>0x96ac018b…bbdf1</code> ↗</a>
-    · owner <code>0x533C…14DC</code> · <a href="#live">Live panel ↓</a>
-    <br /><span class="hint"><strong>Two modes on this page:</strong> the three panels below are <strong>Simulation mode</strong> (local, no wallet — a mirror of the deployed contract logic, useful for the 30-second judge path). Real on-chain transactions with the Zama relayer are in the <a href="#live">Live BSC testnet panel</a>.</span>
-  </p>
+  <nav class="tabs" role="tablist" aria-label="Page views">
+    <button class="tab active" id="tabBtnJudge" data-view="judge" role="tab" aria-selected="true" type="button">🛡 Judge Mode · 免钱包验证</button>
+    <button class="tab" id="tabBtnSim" data-view="sim" role="tab" aria-selected="false" type="button">🧪 Simulation mode</button>
+    <button class="tab" id="tabBtnLive" data-view="live" role="tab" aria-selected="false" type="button">🔌 Live panel · v1 legacy</button>
+  </nav>
 
-  <!-- 30-second judge path -->
-  <section class="path" aria-labelledby="pathTitle">
-    <div class="path-head">
-      <span class="path-title" id="pathTitle">30-second judge path <span class="sim-tag">Simulation mode</span></span>
-      <span class="path-hint">Click the steps in order (or use the buttons in each panel). Steps turn green as they complete. Live chain state + wallet transactions are in the <a href="#live">Live BSC testnet panel</a> below.</span>
-    </div>
-    <ol class="steps" id="judgePath">
-      <li><button class="step" id="step1" data-step="1" type="button"><span class="num">1</span><span>Set $500 Encrypted Budget</span></button></li>
-      <li><button class="step" id="step2" data-step="2" type="button"><span class="num">2</span><span>Pay $200</span></button></li>
-      <li><button class="step" id="step3" data-step="3" type="button"><span class="num">3</span><span>Pay $250</span></button></li>
-      <li><button class="step" id="step4" data-step="4" type="button"><span class="num">4</span><span>Pay $100 (Clamped to $0)</span></button></li>
-      <li><button class="step" id="step5" data-step="5" type="button"><span class="num">5</span><span>Owner Decrypt Remaining = $50</span></button></li>
-      <li><button class="step" id="step6" data-step="6" type="button"><span class="num">6</span><span>Watcher sees only handles</span></button></li>
-    </ol>
-  </section>
+  <!-- ===================================================================== -->
+  <!-- ============================ JUDGE MODE ============================= -->
+  <!-- ===================================================================== -->
+  <section class="view active" id="view-judge" role="tabpanel" aria-labelledby="tabBtnJudge">
 
-  <main class="grid">
+    <p class="deploy-strip">
+      <span class="pill ok">LIVE · BSC testnet (chain 97) · read-only</span>
+      AgentCapV2 <a href="https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#code" target="_blank" rel="noopener"><code>0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13</code> ↗</a>
+      · deploy tx <a href="https://testnet.bscscan.com/tx/0x4d11c2ea489d536f3a194b9e5a0a3106a1a4a7ac80e1d24c522fea7d4b19021e" target="_blank" rel="noopener"><code>0x4d11c2ea…b19021e</code> ↗</a>
+      · owner <code>0x533C…14DC</code> · token cUSDCMock <code>0xbD87…9e78</code> · 13 real tx (12 success + 1 allowlist revert)
+      <br /><span class="hint"><strong>Judge Mode</strong> calls the public BSC testnet RPC (<code>eth_call</code>, <code>eth_getTransactionByHash</code>, <code>eth_getTransactionReceipt</code>) from your browser: live <code>AgentCapV2</code> state, the 7-attack scorecard, a one-click recompute of <code>ConfidentialTransfer</code> handle ≠ calldata, and the 13-tx table. Nothing here is taken on trust from a screenshot. The three-panel <strong>Simulation mode</strong> and the v1 wallet panel are separate tabs.</span>
+    </p>
 
-    <!-- ================= OWNER PANEL ================= -->
-    <section class="panel owner" id="panelOwner" aria-labelledby="ownerTitle">
-      <div class="panel-head">
-        <div>
-          <h2 id="ownerTitle">Owner</h2>
-          <div class="role">Locks the encrypted budget · the only account that can decrypt it</div>
-        </div>
-        <span class="addr-chip" id="ownerAddr">0x7e7e5a…9e8f7a</span>
-      </div>
-
+    <div class="judge-grid">
       <div class="state-box">
         <div class="lock-line">
-          <span class="kv"><span class="k">On-chain encrypted state (handles)</span></span>
-          <span class="pill accent" id="ownerLockPill">not set</span>
+          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Judge Mode · live on-chain read of AgentCapV2 (no wallet)</span>
+          <span class="pill accent" id="judgeStatusPill">reading chain…</span>
         </div>
-        <div class="kv"><span class="k">budgetOf(agent) · euint64</span><span class="handle zero" id="hBudget">—</span></div>
-        <div class="kv"><span class="k">spentOf(agent) · euint64</span><span class="handle zero" id="hSpent">—</span></div>
-        <div class="kv"><span class="k">remainingOf(agent) · euint64</span><span class="handle zero" id="hRemaining">—</span></div>
-      </div>
-
-      <div class="state-box" id="ownerVault">
-        <div class="lock-line">
-          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Owner-decrypted view</span>
-          <span class="pill warn" id="ownerRevealPill">🔒 encrypted · owner only</span>
-        </div>
-        <div class="plain-grid">
-          <div class="plain" id="plainBudgetBox"><div class="k">Budget</div><div class="v enc" id="plainBudget">🔒</div></div>
-          <div class="plain" id="plainSpentBox"><div class="k">Spent</div><div class="v enc" id="plainSpent">🔒</div></div>
-          <div class="plain remaining" id="plainRemainingBox"><div class="k">Remaining</div><div class="v enc" id="plainRemaining">🔒</div></div>
-        </div>
-        <p class="hint" id="ownerNote">User-decrypt is off-chain (EIP-712 signed through the Zama relayer): no transaction, nothing published on-chain.</p>
-      </div>
-
-      <div class="btn-col">
-        <button class="btn primary" id="btnSetBudget" type="button">
-          <span>Set $500 Encrypted Budget<span class="sub">owner → AgentCap · cUSDCMock.confidentialTransferFrom</span></span><span class="arrow">→</span>
-        </button>
-        <button class="btn" id="btnDecrypt" type="button" disabled>
-          <span>Decrypt Remaining (owner)<span class="sub">user-decrypt of budget / spent / remaining handles</span></span><span class="arrow">→</span>
-        </button>
-        <button class="btn warn-outline" id="btnPublishAudit" type="button" disabled>
-          <span>Publish Audit (irreversible)<span class="sub">FHE.makePubliclyDecryptable(remaining)</span></span><span class="arrow">→</span>
-        </button>
-      </div>
-
-      <div class="attempt" id="auditCard" style="display:none">
-        <div class="row">
-          <strong>Public audit snapshot</strong>
-          <span class="pill ok" id="auditPill">public</span>
-        </div>
-        <div class="kv"><span class="k">published remaining handle</span><span class="handle" id="auditHandle">—</span></div>
-        <div class="hint">Anyone can now decrypt this snapshot: <strong id="auditValue">—</strong>. FHEVM ACL grants cannot be revoked, so this publication is permanent. Later payments create a new private remaining handle until the owner publishes again.</div>
-      </div>
-    </section>
-
-    <!-- ================= AGENT PANEL ================= -->
-    <section class="panel agent" id="panelAgent" aria-labelledby="agentTitle">
-      <div class="panel-head">
-        <div>
-          <h2 id="agentTitle">Agent</h2>
-          <div class="role">AI agent hot key · spends from its encrypted budget</div>
-        </div>
-        <span class="addr-chip" id="agentAddr">0x4c0d3a…c3b2a190</span>
-      </div>
-
-      <p class="hint">The agent <strong>cannot decrypt</strong> its budget, spent, or remaining. It only submits encrypted amounts and can decrypt <code>paymentOkOf(id)</code> for its own attempts.</p>
-
-      <div class="btn-col">
-        <button class="btn teal" id="btnPay200" type="button" disabled>
-          <span>Pay $200<span class="sub">→ Vendor A · 0xa1b2…56a1</span></span><span class="arrow">→</span>
-        </button>
-        <button class="btn teal" id="btnPay250" type="button" disabled>
-          <span>Pay $250<span class="sub">→ Vendor B · 0xb2c3…78b2</span></span><span class="arrow">→</span>
-        </button>
-        <button class="btn teal" id="btnPay100" type="button" disabled>
-          <span>Pay $100 (Clamped to $0)<span class="sub">→ Vendor C · 0xc3d4…90c3</span></span><span class="arrow">→</span>
-        </button>
-      </div>
-
-      <div class="state-box">
-        <div class="lock-line">
-          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Agent view of last attempt</span>
-          <span class="pill" id="agentLastPill">no attempts</span>
-        </div>
-        <p class="hint" id="agentLastEmpty">No payment attempts yet.</p>
-        <div class="attempt" id="agentLastCard" style="display:none">
-          <div class="row"><strong id="agentLastTitle">Attempt</strong><span class="pill" id="agentLastStatus">—</span></div>
-          <div class="row"><span class="vendor" id="agentLastVendor">—</span><span id="agentLastAmounts">—</span></div>
-          <div class="kv"><span class="k">paymentOkOf(id) · ebool (decryptable by agent &amp; owner)</span><span class="handle" id="agentLastOkHandle">—</span></div>
-        </div>
-      </div>
-
-      <div class="kv"><span class="k">Own attempts — agent-decrypted ok flags</span></div>
-      <div class="attempt-list" id="agentAttempts"><p class="hint">No payment attempts yet.</p></div>
-
-      <p class="hint" id="agentHint">Waiting for the owner to set the encrypted budget (step 1).</p>
-    </section>
-
-    <!-- ================= CHAIN WATCHER PANEL ================= -->
-    <section class="panel watcher" id="panelWatcher" aria-labelledby="watcherTitle">
-      <div class="panel-head">
-        <div>
-          <h2 id="watcherTitle">Chain Watcher</h2>
-          <div class="role">Public observer · sees every transaction and event</div>
-        </div>
-        <span class="addr-chip" id="watcherAddr">0x9f3e4c…7b0d1a2c</span>
-      </div>
-
-      <div class="feed" id="watchFeed" aria-live="polite">
-        <div class="feed-empty">No transactions yet. Raw calldata and events appear here — with only 32-byte handles, never amounts.</div>
-      </div>
-
-      <button class="btn ghost small" id="btnWatcherDecrypt" type="button" disabled>Try to decrypt remaining as watcher</button>
-      <div class="acl-result" id="aclResult">Watcher has no FHEVM ACL permission on any AgentCap handle.</div>
-
-      <div class="watcher-foot">
-        <b>Watcher learns:</b> which function was called, the agent address, the vendor address, and opaque 32-byte handles.<br />
-        <b>Never</b> (unless the owner publishes an audit snapshot): the budget, any amount, whether a payment was approved, spent, or remaining.
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ================= LIVE BSC TESTNET ================= -->
-  <section class="live" id="live" aria-labelledby="liveTitle">
-    <div class="live-head">
-      <div>
-        <h2 id="liveTitle">Live on BSC testnet — real contract, real Zama relayer</h2>
-        <p class="hint">AgentCap is deployed on BNB Smart Chain testnet (chain 97): <a href="https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0" target="_blank" rel="noopener"><code>0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0</code> ↗</a>. Read-only state comes straight from the chain (no wallet needed). Connect an EIP-1193 wallet on chain 97 to send live encrypted transactions through <code>@zama-fhe/sdk 3.9.2</code> → <code>relayer.testnet.zama.org</code>.</p>
-      </div>
-      <span class="pill accent" id="liveStatusPill">loading…</span>
-    </div>
-
-    <div class="live-actions-top">
-      <button class="btn primary small" id="btnLiveConnect" type="button">Connect Wallet (BSC testnet)</button>
-      <button class="btn ghost small" id="btnLiveRefresh" type="button">Refresh live chain state</button>
-      <span class="pill" id="liveWallet">Not connected — read-only viewer</span>
-    </div>
-    <p class="hint" id="liveRoleHint">Connect a BSC testnet wallet to send live transactions. Read-only live state below works without a wallet.</p>
-
-    <div class="live-grid">
-      <div class="state-box">
-        <div class="lock-line">
-          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Live on-chain state (read via RPC, no wallet)</span>
-          <span class="pill ok">chain 97</span>
+        <div class="live-actions-top">
+          <button class="btn ghost small" id="btnJudgeRefresh" type="button">Refresh live read</button>
+          <span class="pill" id="judgeBlockPill">block —</span>
+          <span class="pill" id="judgeCountPill">paymentCount —</span>
         </div>
         <div class="table-wrap">
-          <table class="wiring-table live-table"><tbody id="liveStateBody"><tr><td>Loading live chain state…</td><td></td></tr></tbody></table>
+          <table class="wiring-table live-table"><tbody id="judgeStateBody"><tr><td>Reading AgentCapV2 from the BSC testnet RPC…</td><td></td></tr></tbody></table>
         </div>
-        <div class="kv"><span class="k">Target agent address (owner reads / setBudget / publishAudit)</span></div>
-        <input id="liveTargetAgent" class="live-input" type="text" spellcheck="false" autocomplete="off" value="0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c" aria-label="Target agent address" />
-        <p class="hint">Prefilled with the funded rehearsal agent (<code>0x3991…5c6c</code>): budget $500 → spent $450 → remaining $50, audited. Use another agent address to inspect or fund a fresh slot.</p>
+        <p class="hint">Raw <code>eth_call</code>: <code>owner()</code> · <code>token()</code> · <code>paymentCount()</code> · <code>statusOf(agent)</code> · <code>isActive</code> · <code>isFunded</code> · <code>isAudited</code> · <code>epochOf</code> · <code>isAllowlistEnforced</code> · <code>isVendorAllowed</code> · <code>cUSDCMock.isOperator(owner, V2)</code> · <code>cUSDCMock.isOperator(owner, v1)</code>. Agent = rehearsal agent <code>0x3991…5c6c</code>. <strong>status = Withdrawn is the expected post-rehearsal state</strong>: the recorded flow closed the epoch with <code>withdrawRemaining</code> (budget $500 → spent $450 → returned $50) and then revoked both operator approvals.</p>
       </div>
 
       <div class="state-box">
         <div class="lock-line">
-          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Live transactions (connected wallet)</span>
-          <span class="pill accent">encrypt → relayer → chain 97</span>
+          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">One-click recompute · 3 pay txs · ConfidentialTransfer handle vs calldata</span>
+          <span class="pill accent" id="judgeRecomputePill">not run</span>
         </div>
-        <h3 class="live-sub">Owner flow <span class="hint">(enabled only for the AgentCap owner wallet 0x533C…14DC)</span></h3>
-        <div class="btn-col">
-          <button class="btn small" id="btnLvMint" type="button" disabled>1 · USDCMock.mint(me, 1000)</button>
-          <button class="btn small" id="btnLvApprove" type="button" disabled>2 · USDCMock.approve(cUSDCMock, 1000)</button>
-          <button class="btn small" id="btnLvWrap" type="button" disabled>3 · cUSDCMock.wrap(me, 1000)</button>
-          <button class="btn small" id="btnLvSetOperator" type="button" disabled>4 · cUSDCMock.setOperator(AgentCap, +30d)</button>
-          <button class="btn small" id="btnLvSetBudget" type="button" disabled>5 · setBudget(targetAgent, encrypted $500)</button>
-          <button class="btn small" id="btnLvDecrypt" type="button" disabled>6 · Owner user-decrypt budget / spent / remaining</button>
-          <button class="btn small warn-outline" id="btnLvPublish" type="button" disabled>7 · publishAudit(targetAgent) (irreversible)</button>
+        <button class="btn primary small" id="btnJudgeRecompute" type="button">Recompute: handle ≠ calldata (live from chain)</button>
+        <p class="hint">Fetches <code>eth_getTransactionByHash</code> + <code>eth_getTransactionReceipt</code> for the 3 v2 <code>pay</code> txs in your browser, reads the encAmount handle from calldata bytes 36–68, reads the moved handle from <code>ConfidentialTransfer.topics[3]</code>, and compares them byte-by-byte. Nothing is reused from the tables on this page.</p>
+        <div class="table-wrap">
+          <table class="wiring-table live-table"><thead><tr><th>#</th><th>calldata handle</th><th>ConfidentialTransfer handle</th><th>equal?</th><th>shape</th></tr></thead><tbody id="judgeRecomputeBody"><tr><td colspan="5">Click “Recompute” — results are computed live from BSC testnet.</td></tr></tbody></table>
         </div>
-        <h3 class="live-sub">Agent flow <span class="hint">(enabled for a funded agent wallet)</span></h3>
-        <div class="btn-col">
-          <button class="btn small teal" id="btnLvPay200" type="button" disabled>Pay $200 → Vendor A (encrypted)</button>
-          <button class="btn small teal" id="btnLvPay250" type="button" disabled>Pay $250 → Vendor B (encrypted)</button>
-          <button class="btn small teal" id="btnLvPay100" type="button" disabled>Pay $100 → Vendor C (encrypted)</button>
-          <button class="btn small teal" id="btnLvOkFlags" type="button" disabled>Agent user-decrypt paymentOkOf flags</button>
-        </div>
-        <div class="btn-col">
-          <button class="btn ghost small" id="btnLvPublicDecrypt" type="button" disabled>Anyone: public-decrypt remaining after publishAudit</button>
-        </div>
-        <p class="hint">Encryption runs in the page's main thread (~15 s per input on a typical laptop; GitHub Pages cannot set the COOP/COEP headers that multi-threaded TFHE needs). Each write uses legacy gas 0.1 gwei on chain 97.</p>
+        <div class="acl-result" id="judgeRecomputeResult">Not recomputed yet.</div>
       </div>
     </div>
 
-    <pre class="wiring-log show" id="liveLog" aria-live="polite"></pre>
-
-    <div class="state-box" style="margin-top:14px">
+    <div class="state-box judge-scorecard" id="scorecard">
       <div class="lock-line">
-        <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Recorded live rehearsal — 2026-12-31 (real tx hashes, chain 97)</span>
-        <span class="pill ok">10 tx · all success</span>
+        <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">7-attack adversarial scorecard · pre-registered · from real BSC testnet evidence (v2 + v1 reference)</span>
+        <span class="pill accent" id="judgeScorecardPill">loading…</span>
+      </div>
+      <div id="judgeScorecard"><p class="hint">Loading <code>scorecard.json</code>…</p></div>
+      <p class="hint">Machine-readable: <a href="./scorecard.json" target="_blank" rel="noopener">web/scorecard.json</a> · repo <code>evidence/adversarial-scorecard.json</code> · generator <code>script/build-scorecard.mjs</code>. Honest by construction: <strong>5 resist · 1 partial (gas side channel) · 1 leaks by design (plaintext allowlist revert)</strong>.</p>
+    </div>
+
+    <div class="state-box">
+      <div class="lock-line">
+        <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Live v2 rehearsal · 13 real tx on BSC testnet (12 success + 1 reverted allowlist attempt) + deploy tx</span>
+        <span class="pill ok">13 tx · 12 ok · 1 revert</span>
       </div>
       <div class="table-wrap">
         <table class="wiring-table">
-          <thead><tr><th>Step</th><th>Tx (BscScan)</th><th>Block · gas</th><th>Signer</th></tr></thead>
-          <tbody id="rehearsalBody"><tr><td colspan="4">Loading evidence.json…</td></tr></tbody>
+          <thead><tr><th>#</th><th>Step</th><th>Tx (BscScan)</th><th>Block · gas</th><th>Signer</th><th>Status</th></tr></thead>
+          <tbody id="judgeTxBody"><tr><td colspan="6">Loading v2-evidence.json…</td></tr></tbody>
         </table>
       </div>
-      <ul class="rehearsal-list" id="rehearsalDecrypts"></ul>
-      <p class="hint">Machine-readable record: <a href="./evidence.json" target="_blank" rel="noopener">web/evidence.json</a> · repo file <code>evidence/live-e2e-bsc-testnet.json</code>. cUSDCMock has 6 decimals (500 = 500,000,000 base units).</p>
+      <ul class="rehearsal-list" id="judgeDecrypts"></ul>
+      <p class="hint">Source: <a href="./v2-evidence.json" target="_blank" rel="noopener">web/v2-evidence.json</a> (copy of <code>evidence/live-e2e-v2-bsc-testnet.json</code>). cUSDCMock has 6 decimals ($500 = 500,000,000 base units). Total fee of the 13 tx: 0.000537318 tBNB (legacy 0.1 gwei).</p>
     </div>
   </section>
 
-  <!-- ================= BSC TESTNET DEPLOYMENT ================= -->
-  <section class="wiring" id="wiring">
-    <h2>BSC testnet deployment &amp; live wiring</h2>
-    <p class="hint"><strong>Status: LIVE on BSC testnet (chain 97).</strong> The three panels above are <strong>Simulation mode</strong> (local mirror of the contract, no wallet). The Zama relayer wiring lives in <code>web/fhevm.js</code> + bundled <code>@zama-fhe/sdk 3.9.2</code> (<code>web/vendor/agentcap-sdk.bundle.js</code>); the live panel above drives the deployed contract with it.</p>
-    <div class="table-wrap">
-      <table class="wiring-table">
-        <thead><tr><th>Item</th><th>Value (verified 2026-12-31)</th></tr></thead>
-        <tbody>
-          <tr><td>Network</td><td>BNB Smart Chain testnet · chain id <code>97</code> (0x61) · RPC <code>https://bsc-testnet-dataseed.bnbchain.org</code></td></tr>
-          <tr><td>AgentCap contract</td><td><a href="https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0" target="_blank" rel="noopener"><code>0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0</code> ↗</a> · deploy tx <a href="https://testnet.bscscan.com/tx/0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1" target="_blank" rel="noopener"><code>0x96ac018b…bbdf1</code> ↗</a></td></tr>
-          <tr><td>Owner (deployer)</td><td><code>0x533C87207f83926afe136eE3464C2a63f87d14DC</code></td></tr>
-          <tr><td>Rehearsal agent</td><td><code>0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c</code></td></tr>
-          <tr><td>cUSDCMock (ERC-7984)</td><td><code>0xbD875FBC6048461f703691793049Da082CeF9e78</code></td></tr>
-          <tr><td>USDCMock (underlying, 6 dec)</td><td><code>0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC</code></td></tr>
-          <tr><td>Wrappers registry</td><td><code>0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43</code></td></tr>
-          <tr><td>Zama relayer</td><td><code>https://relayer.testnet.zama.org</code></td></tr>
-          <tr><td>SDK module</td><td><code>web/fhevm.js</code> (live wiring) · <code>web/vendor/agentcap-sdk.bundle.js</code> (@zama-fhe/sdk 3.9.2 + viem, lazy-loaded)</td></tr>
-        </tbody>
-      </table>
+  <!-- ===================================================================== -->
+  <!-- ========================== SIMULATION MODE ========================== -->
+  <!-- ===================================================================== -->
+  <section class="view" id="view-sim" role="tabpanel" aria-labelledby="tabBtnSim">
+
+    <div class="sim-banner">
+      <span class="sim-stamp">SIMULATION MODE</span>
+      <span class="sim-banner-txt">Local browser mirror of the AgentCapV2 arithmetic — <strong>no wallet, no network, not chain data</strong>. Real on-chain numbers are in <a href="#view-judge" data-switch-view="judge">Judge Mode</a>.</span>
+      <button class="btn ghost small" id="btnReset" type="button">Reset simulation</button>
     </div>
-    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-      <button class="btn ghost small" id="btnCheckWiring" type="button">Check live wiring status</button>
-      <span class="pill ok" id="wiringPill">Live · BSC Testnet (chain 97)</span>
+
+    <!-- 30-second judge path -->
+    <section class="path" aria-labelledby="pathTitle">
+      <div class="path-head">
+        <span class="path-title" id="pathTitle">30-second judge path <span class="sim-tag">Simulation mode</span></span>
+        <span class="path-hint">Click the steps in order (or use the buttons in each panel). Steps turn green as they complete. Real chain state is in <a href="#view-judge" data-switch-view="judge">Judge Mode</a>; the v1 wallet transactions are in <a href="#view-live" data-switch-view="live">Live panel · v1 legacy</a>.</span>
+      </div>
+      <ol class="steps" id="judgePath">
+        <li><button class="step" id="step1" data-step="1" type="button"><span class="num">1</span><span>Set $500 Encrypted Budget</span></button></li>
+        <li><button class="step" id="step2" data-step="2" type="button"><span class="num">2</span><span>Pay $200</span></button></li>
+        <li><button class="step" id="step3" data-step="3" type="button"><span class="num">3</span><span>Pay $250</span></button></li>
+        <li><button class="step" id="step4" data-step="4" type="button"><span class="num">4</span><span>Pay $100 (Clamped to $0)</span></button></li>
+        <li><button class="step" id="step5" data-step="5" type="button"><span class="num">5</span><span>Owner Decrypt Remaining = $50</span></button></li>
+        <li><button class="step" id="step6" data-step="6" type="button"><span class="num">6</span><span>Watcher sees only handles</span></button></li>
+      </ol>
+    </section>
+
+    <main class="grid">
+
+      <!-- ================= OWNER PANEL ================= -->
+      <section class="panel owner" id="panelOwner" aria-labelledby="ownerTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="ownerTitle">Owner</h2>
+            <div class="role">Locks the encrypted budget · the only account that can decrypt it</div>
+          </div>
+          <span class="addr-chip" id="ownerAddr">0x7e7e5a…9e8f7a</span>
+        </div>
+
+        <div class="state-box">
+          <div class="lock-line">
+            <span class="kv"><span class="k">On-chain encrypted state (handles)</span></span>
+            <span class="pill accent" id="ownerLockPill">not set</span>
+          </div>
+          <div class="kv"><span class="k">budgetOf(agent) · euint64</span><span class="handle zero" id="hBudget">—</span></div>
+          <div class="kv"><span class="k">spentOf(agent) · euint64</span><span class="handle zero" id="hSpent">—</span></div>
+          <div class="kv"><span class="k">remainingOf(agent) · euint64</span><span class="handle zero" id="hRemaining">—</span></div>
+        </div>
+
+        <div class="state-box" id="ownerVault">
+          <div class="lock-line">
+            <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Owner-decrypted view</span>
+            <span class="pill warn" id="ownerRevealPill">🔒 encrypted · owner only</span>
+          </div>
+          <div class="plain-grid">
+            <div class="plain" id="plainBudgetBox"><div class="k">Budget</div><div class="v enc" id="plainBudget">🔒</div></div>
+            <div class="plain" id="plainSpentBox"><div class="k">Spent</div><div class="v enc" id="plainSpent">🔒</div></div>
+            <div class="plain remaining" id="plainRemainingBox"><div class="k">Remaining</div><div class="v enc" id="plainRemaining">🔒</div></div>
+          </div>
+          <p class="hint" id="ownerNote">User-decrypt is off-chain (EIP-712 signed through the Zama relayer): no transaction, nothing published on-chain.</p>
+        </div>
+
+        <div class="btn-col">
+          <button class="btn primary" id="btnSetBudget" type="button">
+            <span>Set $500 Encrypted Budget<span class="sub">owner → AgentCap · cUSDCMock.confidentialTransferFrom</span></span><span class="arrow">→</span>
+          </button>
+          <button class="btn" id="btnDecrypt" type="button" disabled>
+            <span>Decrypt Remaining (owner)<span class="sub">user-decrypt of budget / spent / remaining handles</span></span><span class="arrow">→</span>
+          </button>
+          <button class="btn warn-outline" id="btnPublishAudit" type="button" disabled>
+            <span>Publish Audit (irreversible)<span class="sub">FHE.makePubliclyDecryptable(remaining)</span></span><span class="arrow">→</span>
+          </button>
+        </div>
+
+        <div class="attempt" id="auditCard" style="display:none">
+          <div class="row">
+            <strong>Public audit snapshot</strong>
+            <span class="pill ok" id="auditPill">public</span>
+          </div>
+          <div class="kv"><span class="k">published remaining handle</span><span class="handle" id="auditHandle">—</span></div>
+          <div class="hint">Anyone can now decrypt this snapshot: <strong id="auditValue">—</strong>. FHEVM ACL grants cannot be revoked, so this publication is permanent. Later payments create a new private remaining handle until the owner publishes again.</div>
+        </div>
+      </section>
+
+      <!-- ================= AGENT PANEL ================= -->
+      <section class="panel agent" id="panelAgent" aria-labelledby="agentTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="agentTitle">Agent</h2>
+            <div class="role">AI agent hot key · spends from its encrypted budget</div>
+          </div>
+          <span class="addr-chip" id="agentAddr">0x4c0d3a…c3b2a190</span>
+        </div>
+
+        <p class="hint">The agent <strong>cannot decrypt</strong> its budget, spent, or remaining. It only submits encrypted amounts and can decrypt <code>paymentOkOf(id)</code> (or <code>lastOkOf(agent)</code> in v2) for its own attempts.</p>
+
+        <div class="btn-col">
+          <button class="btn teal" id="btnPay200" type="button" disabled>
+            <span>Pay $200<span class="sub">→ Vendor A · 0xa1b2…56a1</span></span><span class="arrow">→</span>
+          </button>
+          <button class="btn teal" id="btnPay250" type="button" disabled>
+            <span>Pay $250<span class="sub">→ Vendor B · 0xb2c3…78b2</span></span><span class="arrow">→</span>
+          </button>
+          <button class="btn teal" id="btnPay100" type="button" disabled>
+            <span>Pay $100 (Clamped to $0)<span class="sub">→ Vendor C · 0xc3d4…90c3</span></span><span class="arrow">→</span>
+          </button>
+        </div>
+
+        <div class="state-box">
+          <div class="lock-line">
+            <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Agent view of last attempt</span>
+            <span class="pill" id="agentLastPill">no attempts</span>
+          </div>
+          <p class="hint" id="agentLastEmpty">No payment attempts yet.</p>
+          <div class="attempt" id="agentLastCard" style="display:none">
+            <div class="row"><strong id="agentLastTitle">Attempt</strong><span class="pill" id="agentLastStatus">—</span></div>
+            <div class="row"><span class="vendor" id="agentLastVendor">—</span><span id="agentLastAmounts">—</span></div>
+            <div class="kv"><span class="k">paymentOkOf(id) · ebool (decryptable by agent &amp; owner)</span><span class="handle" id="agentLastOkHandle">—</span></div>
+          </div>
+        </div>
+
+        <div class="kv"><span class="k">Own attempts — agent-decrypted ok flags</span></div>
+        <div class="attempt-list" id="agentAttempts"><p class="hint">No payment attempts yet.</p></div>
+
+        <p class="hint" id="agentHint">Waiting for the owner to set the encrypted budget (step 1).</p>
+      </section>
+
+      <!-- ================= CHAIN WATCHER PANEL ================= -->
+      <section class="panel watcher" id="panelWatcher" aria-labelledby="watcherTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="watcherTitle">Chain Watcher</h2>
+            <div class="role">Public observer · sees every transaction and event</div>
+          </div>
+          <span class="addr-chip" id="watcherAddr">0x9f3e4c…7b0d1a2c</span>
+        </div>
+
+        <div class="feed" id="watchFeed" aria-live="polite">
+          <div class="feed-empty">No transactions yet. Raw calldata and events appear here — with only 32-byte handles, never amounts.</div>
+        </div>
+
+        <button class="btn ghost small" id="btnWatcherDecrypt" type="button" disabled>Try to decrypt remaining as watcher</button>
+        <div class="acl-result" id="aclResult">Watcher has no FHEVM ACL permission on any AgentCap handle.</div>
+
+        <div class="watcher-foot">
+          <b>Watcher learns:</b> which function was called, the agent address, the vendor address, and opaque 32-byte handles.<br />
+          <b>Never</b> (unless the owner publishes an audit snapshot): the budget, any amount, whether a payment was approved, spent, or remaining.
+        </div>
+      </section>
+
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- ===================== LIVE PANEL (v1, legacy) ======================= -->
+  <!-- ===================================================================== -->
+  <section class="view" id="view-live" role="tabpanel" aria-labelledby="tabBtnLive">
+
+    <div class="sim-banner live-banner">
+      <span class="sim-banner-txt"><strong>Legacy walkthrough:</strong> this wallet panel is wired to the archived <strong>AgentCap v1</strong> contract <code>0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0</code> (10 real tx, operator since revoked). <strong>AgentCapV2</strong> <code>0xB8BA6a57…EC13</code> is read live in <a href="#view-judge" data-switch-view="judge">Judge Mode</a>.</span>
     </div>
-    <pre class="wiring-log" id="wiringLog"></pre>
+
+    <section class="live" id="live" aria-labelledby="liveTitle">
+      <div class="live-head">
+        <div>
+          <h2 id="liveTitle">Live on BSC testnet (v1) — real contract, real Zama relayer</h2>
+          <p class="hint">AgentCap v1 is deployed on BNB Smart Chain testnet (chain 97): <a href="https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0" target="_blank" rel="noopener"><code>0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0</code> ↗</a>. Read-only state comes straight from the chain (no wallet needed). Connect an EIP-1193 wallet on chain 97 to send live encrypted transactions through <code>@zama-fhe/sdk 3.9.2</code> → <code>relayer.testnet.zama.org</code>.</p>
+        </div>
+        <span class="pill accent" id="liveStatusPill">loading…</span>
+      </div>
+
+      <div class="live-actions-top">
+        <button class="btn primary small" id="btnLiveConnect" type="button">Connect Wallet (BSC testnet)</button>
+        <button class="btn ghost small" id="btnLiveRefresh" type="button">Refresh live chain state</button>
+        <span class="pill" id="liveWallet">Not connected — read-only viewer</span>
+      </div>
+      <p class="hint" id="liveRoleHint">Connect a BSC testnet wallet to send live transactions. Read-only live state below works without a wallet.</p>
+
+      <div class="live-grid">
+        <div class="state-box">
+          <div class="lock-line">
+            <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Live on-chain state (v1, read via RPC, no wallet)</span>
+            <span class="pill ok">chain 97</span>
+          </div>
+          <div class="table-wrap">
+            <table class="wiring-table live-table"><tbody id="liveStateBody"><tr><td>Loading live chain state…</td><td></td></tr></tbody></table>
+          </div>
+          <div class="kv"><span class="k">Target agent address (owner reads / setBudget / publishAudit)</span></div>
+          <input id="liveTargetAgent" class="live-input" type="text" spellcheck="false" autocomplete="off" value="0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c" aria-label="Target agent address" />
+          <p class="hint">Prefilled with the funded rehearsal agent (<code>0x3991…5c6c</code>): budget $500 → spent $450 → remaining $50, audited. Use another agent address to inspect or fund a fresh slot.</p>
+        </div>
+
+        <div class="state-box">
+          <div class="lock-line">
+            <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Live transactions (connected wallet)</span>
+            <span class="pill accent">encrypt → relayer → chain 97</span>
+          </div>
+          <h3 class="live-sub">Owner flow <span class="hint">(enabled only for the AgentCap owner wallet 0x533C…14DC)</span></h3>
+          <div class="btn-col">
+            <button class="btn small" id="btnLvMint" type="button" disabled>1 · USDCMock.mint(me, 1000)</button>
+            <button class="btn small" id="btnLvApprove" type="button" disabled>2 · USDCMock.approve(cUSDCMock, 1000)</button>
+            <button class="btn small" id="btnLvWrap" type="button" disabled>3 · cUSDCMock.wrap(me, 1000)</button>
+            <button class="btn small" id="btnLvSetOperator" type="button" disabled>4 · cUSDCMock.setOperator(AgentCap, +30d)</button>
+            <button class="btn small" id="btnLvSetBudget" type="button" disabled>5 · setBudget(targetAgent, encrypted $500)</button>
+            <button class="btn small" id="btnLvDecrypt" type="button" disabled>6 · Owner user-decrypt budget / spent / remaining</button>
+            <button class="btn small warn-outline" id="btnLvPublish" type="button" disabled>7 · publishAudit(targetAgent) (irreversible)</button>
+          </div>
+          <h3 class="live-sub">Agent flow <span class="hint">(enabled for a funded agent wallet)</span></h3>
+          <div class="btn-col">
+            <button class="btn small teal" id="btnLvPay200" type="button" disabled>Pay $200 → Vendor A (encrypted)</button>
+            <button class="btn small teal" id="btnLvPay250" type="button" disabled>Pay $250 → Vendor B (encrypted)</button>
+            <button class="btn small teal" id="btnLvPay100" type="button" disabled>Pay $100 → Vendor C (encrypted)</button>
+            <button class="btn small teal" id="btnLvOkFlags" type="button" disabled>Agent user-decrypt paymentOkOf flags</button>
+          </div>
+          <div class="btn-col">
+            <button class="btn ghost small" id="btnLvPublicDecrypt" type="button" disabled>Anyone: public-decrypt remaining after publishAudit</button>
+          </div>
+          <p class="hint">Encryption runs in the page's main thread (~15 s per input on a typical laptop; GitHub Pages cannot set the COOP/COEP headers that multi-threaded TFHE needs). Each write uses legacy gas 0.1 gwei on chain 97.</p>
+        </div>
+      </div>
+
+      <pre class="wiring-log show" id="liveLog" aria-live="polite"></pre>
+
+      <div class="state-box" style="margin-top:14px">
+        <div class="lock-line">
+          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Recorded v1 rehearsal — 2026-12-31 (real tx hashes, chain 97)</span>
+          <span class="pill ok">10 tx · all success</span>
+        </div>
+        <div class="table-wrap">
+          <table class="wiring-table">
+            <thead><tr><th>Step</th><th>Tx (BscScan)</th><th>Block · gas</th><th>Signer</th></tr></thead>
+            <tbody id="rehearsalBody"><tr><td colspan="4">Loading evidence.json…</td></tr></tbody>
+          </table>
+        </div>
+        <ul class="rehearsal-list" id="rehearsalDecrypts"></ul>
+        <p class="hint">Machine-readable record: <a href="./evidence.json" target="_blank" rel="noopener">web/evidence.json</a> · repo file <code>evidence/live-e2e-bsc-testnet.json</code>. cUSDCMock has 6 decimals (500 = 500,000,000 base units).</p>
+      </div>
+    </section>
+
+    <!-- ================= BSC TESTNET DEPLOYMENT ================= -->
+    <section class="wiring" id="wiring">
+      <h2>BSC testnet deployment &amp; live wiring</h2>
+      <p class="hint"><strong>Status: LIVE on BSC testnet (chain 97).</strong> The three-panel <strong>Simulation mode</strong> (separate tab) is a local mirror of the contract, no wallet. The Zama relayer wiring lives in <code>web/fhevm.js</code> + bundled <code>@zama-fhe/sdk 3.9.2</code> (<code>web/vendor/agentcap-sdk.bundle.js</code>); the live panel in this tab drives the deployed <strong>v1</strong> contract with it.</p>
+      <div class="table-wrap">
+        <table class="wiring-table">
+          <thead><tr><th>Item</th><th>Value (verified 2026-12-31)</th></tr></thead>
+          <tbody>
+            <tr><td>Network</td><td>BNB Smart Chain testnet · chain id <code>97</code> (0x61) · RPC <code>https://bsc-testnet-dataseed.bnbchain.org</code></td></tr>
+            <tr><td>AgentCapV2 (current)</td><td><a href="https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#code" target="_blank" rel="noopener"><code>0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13</code> ↗</a> · deploy tx <a href="https://testnet.bscscan.com/tx/0x4d11c2ea489d536f3a194b9e5a0a3106a1a4a7ac80e1d24c522fea7d4b19021e" target="_blank" rel="noopener"><code>0x4d11c2ea…b19021e</code> ↗</a> · read live in Judge Mode</td></tr>
+            <tr><td>AgentCap v1 (legacy, this panel)</td><td><a href="https://testnet.bscscan.com/address/0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0" target="_blank" rel="noopener"><code>0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0</code> ↗</a> · deploy tx <a href="https://testnet.bscscan.com/tx/0x96ac018b922814c2f8470a9642107c5fd0826f153f4c5fafd04c2414114bbdf1" target="_blank" rel="noopener"><code>0x96ac018b…bbdf1</code> ↗</a></td></tr>
+            <tr><td>Owner (deployer)</td><td><code>0x533C87207f83926afe136eE3464C2a63f87d14DC</code></td></tr>
+            <tr><td>Rehearsal agent</td><td><code>0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c</code></td></tr>
+            <tr><td>cUSDCMock (ERC-7984)</td><td><code>0xbD875FBC6048461f703691793049Da082CeF9e78</code></td></tr>
+            <tr><td>USDCMock (underlying, 6 dec)</td><td><code>0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC</code></td></tr>
+            <tr><td>Wrappers registry</td><td><code>0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43</code></td></tr>
+            <tr><td>Zama relayer</td><td><code>https://relayer.testnet.zama.org</code></td></tr>
+            <tr><td>SDK module</td><td><code>web/fhevm.js</code> (live wiring) · <code>web/vendor/agentcap-sdk.bundle.js</code> (@zama-fhe/sdk 3.9.2 + viem, lazy-loaded)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn ghost small" id="btnCheckWiring" type="button">Check live wiring status</button>
+        <span class="pill ok" id="wiringPill">Live · BSC Testnet (chain 97)</span>
+      </div>
+      <pre class="wiring-log" id="wiringLog"></pre>
+    </section>
   </section>
 
   <footer class="foot">
-    AgentCap v2.1 · BSC testnet only · unaudited · zero real money. cUSDCMock uses 6 decimals (amounts shown as $500 etc. = 500,000,000 base units).
-    The three interactive panels run <strong>Simulation mode</strong> in your browser (no wallet, no network) and mirror the deployed contract; the <a href="#live">Live BSC testnet panel</a> reads the real contract and sends real testnet transactions through the Zama relayer. Contract logic is also verified by <code>forge test -vv</code> (8/8 passing) and the recorded live rehearsal (<code>evidence/live-e2e-bsc-testnet.json</code>).
+    AgentCapV2 · BSC testnet only · unaudited · zero real money. cUSDCMock uses 6 decimals (amounts shown as $500 etc. = 500,000,000 base units).
+    <strong>Judge Mode</strong> reads AgentCapV2 live via public RPC (no wallet). The three interactive panels run <strong>Simulation mode</strong> in your browser (no wallet, no network) and mirror the contract logic; the <a href="#view-live" data-switch-view="live">Live panel · v1 legacy</a> is wired to the archived v1 contract. Contract logic is verified by <code>forge test</code> (39/39 passing: v2 31 + v1 8), the 7-attack scorecard (<code>evidence/adversarial-scorecard.json</code>) and the recorded v2 rehearsal (<code>evidence/live-e2e-v2-bsc-testnet.json</code>).
   </footer>
 
 </div>
@@ -295,5 +384,6 @@
 <script src="./fhevm.js"></script>
 <script src="./app.js"></script>
 <script src="./live.js"></script>
+<script src="./judge.js"></script>
 </body>
 </html>

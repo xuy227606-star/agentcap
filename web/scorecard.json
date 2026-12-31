@@ -1,0 +1,794 @@
+{
+  "project": "AgentCap v2 — pre-registered adversarial scorecard (7 attacks, real BSC testnet evidence)",
+  "title": "7-attack adversarial scorecard — AgentCap v2 (with v1 reference)",
+  "generatedAt": "2026-12-31T11:01:35.142Z",
+  "generator": "script/build-scorecard.mjs (node, zero dependencies)",
+  "network": {
+    "name": "BSC testnet",
+    "chainId": 97,
+    "rpc": "https://bsc-testnet-dataseed.bnbchain.org",
+    "explorer": "https://testnet.bscscan.com"
+  },
+  "contracts": {
+    "AgentCapV2": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+    "AgentCapV1_archived": "0x95230bDf69dFd7Ab66ac362AcdBEFB2dF7E821c0",
+    "cUSDCMock": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "USDCMock": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+    "owner": "0x533C87207f83926afe136eE3464C2a63f87d14DC",
+    "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+    "vendorA": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+    "vendorB": "0xCdDF5e0CdE020464C8DBd6BFc9Fcd6707D834d28"
+  },
+  "sources": [
+    "evidence/live-e2e-v2-bsc-testnet.json",
+    "evidence/live-e2e-bsc-testnet.json",
+    "live eth_getTransactionByHash / eth_getTransactionReceipt / eth_call on https://bsc-testnet-dataseed.bnbchain.org"
+  ],
+  "sample": {
+    "v2PayTxs": 3,
+    "v2PayOutcomes": {
+      "approved": 2,
+      "clamped": 1
+    },
+    "v2AllowlistReverts": 1,
+    "v2TxsTotal": 13,
+    "v1PayTxs": 3,
+    "v1TxsTotal": 10,
+    "reReadAtBlock": 151673335
+  },
+  "v2PayEvidence": [
+    {
+      "key": "pay_vendorA_200_approved",
+      "label": "pay $200 → vendorA",
+      "paymentId": 1,
+      "outcome": "approved",
+      "tx": "0x97e04e5fcf783a87e28f01b4b04ffda350b87c9bdd595bb7f0d5af1fd379c76c",
+      "blockNumber": 151670965,
+      "gasUsed": 1035117,
+      "status": "success",
+      "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+      "to": "0xb8ba6a570c27ff5282b9298b2b5cc8b6e4a4ec13",
+      "calldataLength": 388,
+      "calldataSelector": "0x76f0b22b",
+      "calldataHandle": "0xf1d6471fcb7fc472d22b5db916e969aae0134dabd30000000000000000610500",
+      "transferredHandle": "0x3b54d55909f539bb0ffc2314c8d80e272842cc3d4fff00000000000000610500",
+      "handleEqualsCalldata": false,
+      "mismatchedBytesOf32": 22,
+      "calldataHandleOccurrencesInCalldata": 2,
+      "transferredHandleInCalldata": false,
+      "inputProofBytes": 230,
+      "inputProofSha256": "c584f3abf0edce01",
+      "trailingPaddingBytes": 26,
+      "logsTotal": 30,
+      "sequenceSig": "bf0871640c7932ef",
+      "paymentAttempt": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "confidentialTransfer": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "matchesEvidence": {
+        "gasUsed": true,
+        "blockNumber": true,
+        "calldataLength": true,
+        "encryptedInputHandle": true,
+        "inputProofBytes": true,
+        "logsTotal": true
+      }
+    },
+    {
+      "key": "pay_vendorA_250_approved",
+      "label": "pay $250 → vendorA",
+      "paymentId": 2,
+      "outcome": "approved",
+      "tx": "0xbf18036e2ddb7a0e540aca3b8436dfb23be09c89a2e86d273c403807da6ddbf5",
+      "blockNumber": 151670996,
+      "gasUsed": 975492,
+      "status": "success",
+      "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+      "to": "0xb8ba6a570c27ff5282b9298b2b5cc8b6e4a4ec13",
+      "calldataLength": 388,
+      "calldataSelector": "0x76f0b22b",
+      "calldataHandle": "0xfcbdaed6a195696b95f64f34c439980056c7e1da4c0000000000000000610500",
+      "transferredHandle": "0x5b28e43a60703931c131c06369f72898b901cc56f1ff00000000000000610500",
+      "handleEqualsCalldata": false,
+      "mismatchedBytesOf32": 22,
+      "calldataHandleOccurrencesInCalldata": 2,
+      "transferredHandleInCalldata": false,
+      "inputProofBytes": 230,
+      "inputProofSha256": "4b553f7502e5c39c",
+      "trailingPaddingBytes": 26,
+      "logsTotal": 29,
+      "sequenceSig": "09ef11c08a8ef44b",
+      "paymentAttempt": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "confidentialTransfer": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "matchesEvidence": {
+        "gasUsed": true,
+        "blockNumber": true,
+        "calldataLength": true,
+        "encryptedInputHandle": true,
+        "inputProofBytes": true,
+        "logsTotal": true
+      }
+    },
+    {
+      "key": "pay_vendorA_100_clamped",
+      "label": "pay $100 → vendorA",
+      "paymentId": 3,
+      "outcome": "clamped",
+      "tx": "0xbe9eb847747dd7fdfcc4f59712fc530dd9543af7015b0a805d7b5244605b7d4f",
+      "blockNumber": 151671026,
+      "gasUsed": 975504,
+      "status": "success",
+      "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+      "to": "0xb8ba6a570c27ff5282b9298b2b5cc8b6e4a4ec13",
+      "calldataLength": 388,
+      "calldataSelector": "0x76f0b22b",
+      "calldataHandle": "0x0b19ebbb53096a2d54dc50c53f1819097f0f3cdcfa0000000000000000610500",
+      "transferredHandle": "0x7eb323308f562d60a5a6967da41d547eac3783aedeff00000000000000610500",
+      "handleEqualsCalldata": false,
+      "mismatchedBytesOf32": 22,
+      "calldataHandleOccurrencesInCalldata": 2,
+      "transferredHandleInCalldata": false,
+      "inputProofBytes": 230,
+      "inputProofSha256": "8c4548d8d368a9c4",
+      "trailingPaddingBytes": 26,
+      "logsTotal": 29,
+      "sequenceSig": "09ef11c08a8ef44b",
+      "paymentAttempt": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "confidentialTransfer": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "matchesEvidence": {
+        "gasUsed": true,
+        "blockNumber": true,
+        "calldataLength": true,
+        "encryptedInputHandle": true,
+        "inputProofBytes": true,
+        "logsTotal": true
+      }
+    }
+  ],
+  "v1PayEvidence": [
+    {
+      "key": "pay_vendorA_200",
+      "paymentId": null,
+      "outcome": "approved",
+      "tx": "0x74db785959e2e59fb1df0cd39f76dc74da954d19bf5748538aba1e25bf059f08",
+      "blockNumber": 151646082,
+      "gasUsed": 1003809,
+      "status": "success",
+      "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+      "to": "0x95230bdf69dfd7ab66ac362acdbefb2df7e821c0",
+      "calldataLength": 388,
+      "calldataSelector": "0x76f0b22b",
+      "calldataHandle": "0x06bb651d3d86d9e4b91d149d11750efb2f7106199a0000000000000000610500",
+      "transferredHandle": "0xc7b5d6bb4b3ae277754a90d31c9ac1cf612e612f8cff00000000000000610500",
+      "handleEqualsCalldata": false,
+      "mismatchedBytesOf32": 22,
+      "calldataHandleOccurrencesInCalldata": 2,
+      "transferredHandleInCalldata": false,
+      "inputProofBytes": 230,
+      "inputProofSha256": "96fb3929d5c81263",
+      "trailingPaddingBytes": 26,
+      "logsTotal": 30,
+      "sequenceSig": "b6733ec7e7b0e842",
+      "paymentAttempt": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "confidentialTransfer": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "matchesEvidence": {
+        "gasUsed": true,
+        "blockNumber": true,
+        "calldataLength": null,
+        "encryptedInputHandle": null,
+        "inputProofBytes": null,
+        "logsTotal": null
+      }
+    },
+    {
+      "key": "pay_vendorB_250",
+      "paymentId": null,
+      "outcome": "approved",
+      "tx": "0x74a48ae51cc40d63968e569468ddf04d08ec1f678ed2fb3efbabdaedc24dc8b9",
+      "blockNumber": 151646114,
+      "gasUsed": 986673,
+      "status": "success",
+      "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+      "to": "0x95230bdf69dfd7ab66ac362acdbefb2df7e821c0",
+      "calldataLength": 388,
+      "calldataSelector": "0x76f0b22b",
+      "calldataHandle": "0xd5a3b0c17224136b9a20001e9d520b089d75577e500000000000000000610500",
+      "transferredHandle": "0x994dc154b810ea3d756f56f5e5960d997c708727f9ff00000000000000610500",
+      "handleEqualsCalldata": false,
+      "mismatchedBytesOf32": 22,
+      "calldataHandleOccurrencesInCalldata": 2,
+      "transferredHandleInCalldata": false,
+      "inputProofBytes": 230,
+      "inputProofSha256": "a37d09f1d18976d7",
+      "trailingPaddingBytes": 26,
+      "logsTotal": 30,
+      "sequenceSig": "b6733ec7e7b0e842",
+      "paymentAttempt": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "confidentialTransfer": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "matchesEvidence": {
+        "gasUsed": true,
+        "blockNumber": true,
+        "calldataLength": null,
+        "encryptedInputHandle": null,
+        "inputProofBytes": null,
+        "logsTotal": null
+      }
+    },
+    {
+      "key": "pay_vendorC_100_clamped",
+      "paymentId": null,
+      "outcome": "clamped",
+      "tx": "0x1317364947cd6a62b07dcbc56fa06ff7428f5c27e55c9bf414156959987e83e3",
+      "blockNumber": 151646148,
+      "gasUsed": 986733,
+      "status": "success",
+      "from": "0x39918bd14eccc13abcfebbfc43bc67f2b2fd5c6c",
+      "to": "0x95230bdf69dfd7ab66ac362acdbefb2df7e821c0",
+      "calldataLength": 388,
+      "calldataSelector": "0x76f0b22b",
+      "calldataHandle": "0xe712acd00dd40cd427fb439537dbea6e3091bf34400000000000000000610500",
+      "transferredHandle": "0x3e5e672985146d0406e0687745d344599269dffdafff00000000000000610500",
+      "handleEqualsCalldata": false,
+      "mismatchedBytesOf32": 22,
+      "calldataHandleOccurrencesInCalldata": 2,
+      "transferredHandleInCalldata": false,
+      "inputProofBytes": 230,
+      "inputProofSha256": "cec8bc1be787d97b",
+      "trailingPaddingBytes": 26,
+      "logsTotal": 30,
+      "sequenceSig": "b6733ec7e7b0e842",
+      "paymentAttempt": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "confidentialTransfer": {
+        "topics": 4,
+        "dataBytes": 0
+      },
+      "matchesEvidence": {
+        "gasUsed": true,
+        "blockNumber": true,
+        "calldataLength": null,
+        "encryptedInputHandle": null,
+        "inputProofBytes": null,
+        "logsTotal": null
+      }
+    }
+  ],
+  "attacks": [
+    {
+      "id": 1,
+      "key": "log_shape",
+      "title": "Log shape / topic count",
+      "hypothesis": "A watcher can tell an approved pay from an over-budget clamped pay by the emitted logs (event count, topic count, data length).",
+      "preRegistered": "All 3 v2 pay txs emit PaymentAttempt(paymentId, agent, vendor) with 4 topics + data=0x and cUSDCMock ConfidentialTransfer with 4 topics + data=0x; in steady state the full log sequence (emitter, topic0, topic count, data length) is identical for approved and clamped.",
+      "observed": {
+        "paymentAttempt": {
+          "topics": 4,
+          "data": "0x",
+          "txs": 3
+        },
+        "confidentialTransfer": {
+          "topics": 4,
+          "data": "0x",
+          "txs": 3
+        },
+        "logsTotalByTx": {
+          "pay_vendorA_200_approved": 30,
+          "pay_vendorA_250_approved": 29,
+          "pay_vendorA_100_clamped": 29
+        },
+        "steadyStateSequenceApprovedVsClampedEqual": true,
+        "steadyStateSequenceSig": {
+          "approved250": "09ef11c08a8ef44b",
+          "clamped100": "09ef11c08a8ef44b"
+        },
+        "firstPayExtraLogs": [],
+        "noteOnFirstPay": "The first pay after setBudget emits 30 logs vs 29 in steady state: one extra FHEVM-executor log (topic0 0x063ccd1b…, a cold-path artifact). It fingerprints the FIRST pay, not approved vs clamped.",
+        "v1Reference": {
+          "logsTotalByTx": [
+            30,
+            30,
+            30
+          ],
+          "steadyStateEqual": true
+        }
+      },
+      "verdict": "resists",
+      "verdictLabel": "RESISTS (steady state) — first pay has +1 cold-path log",
+      "caveats": [
+        "Cold-slot first pay has 30 logs vs 29 steady state (extra FHEVM log 0x063ccd1b…) — reveals 'first pay', not the outcome.",
+        "Steady-state sample is N=1 approved + N=1 clamped; the identical 29-log sequence is real but small-N."
+      ],
+      "evidence": [
+        {
+          "tx": "0x97e04e5fcf783a87e28f01b4b04ffda350b87c9bdd595bb7f0d5af1fd379c76c",
+          "key": "pay_vendorA_200_approved",
+          "logsTotal": 30
+        },
+        {
+          "tx": "0xbf18036e2ddb7a0e540aca3b8436dfb23be09c89a2e86d273c403807da6ddbf5",
+          "key": "pay_vendorA_250_approved",
+          "logsTotal": 29
+        },
+        {
+          "tx": "0xbe9eb847747dd7fdfcc4f59712fc530dd9543af7015b0a805d7b5244605b7d4f",
+          "key": "pay_vendorA_100_clamped",
+          "logsTotal": 29
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "key": "handle_equals_calldata",
+      "title": "Handle == calldata input?",
+      "hypothesis": "The transferred handle in ConfidentialTransfer equals the encAmount handle in the pay calldata — letting an observer link a zero (clamped) transfer to its input handle.",
+      "preRegistered": "NO for all 3 v2 pay txs; the moved handle is a fresh derived handle, compared byte-by-byte over 32 bytes.",
+      "observed": {
+        "equation": "ConfidentialTransfer.topics[3] == pay calldata encAmount word?",
+        "results": [
+          {
+            "paymentId": 1,
+            "outcome": "approved",
+            "tx": "0x97e04e5fcf783a87e28f01b4b04ffda350b87c9bdd595bb7f0d5af1fd379c76c",
+            "calldataHandle": "0xf1d6471fcb7fc472d22b5db916e969aae0134dabd30000000000000000610500",
+            "transferredHandle": "0x3b54d55909f539bb0ffc2314c8d80e272842cc3d4fff00000000000000610500",
+            "equal": false,
+            "mismatchedBytesOf32": 22,
+            "calldataHandleOccurrencesInCalldata": 2,
+            "transferredHandleInCalldata": false
+          },
+          {
+            "paymentId": 2,
+            "outcome": "approved",
+            "tx": "0xbf18036e2ddb7a0e540aca3b8436dfb23be09c89a2e86d273c403807da6ddbf5",
+            "calldataHandle": "0xfcbdaed6a195696b95f64f34c439980056c7e1da4c0000000000000000610500",
+            "transferredHandle": "0x5b28e43a60703931c131c06369f72898b901cc56f1ff00000000000000610500",
+            "equal": false,
+            "mismatchedBytesOf32": 22,
+            "calldataHandleOccurrencesInCalldata": 2,
+            "transferredHandleInCalldata": false
+          },
+          {
+            "paymentId": 3,
+            "outcome": "clamped",
+            "tx": "0xbe9eb847747dd7fdfcc4f59712fc530dd9543af7015b0a805d7b5244605b7d4f",
+            "calldataHandle": "0x0b19ebbb53096a2d54dc50c53f1819097f0f3cdcfa0000000000000000610500",
+            "transferredHandle": "0x7eb323308f562d60a5a6967da41d547eac3783aedeff00000000000000610500",
+            "equal": false,
+            "mismatchedBytesOf32": 22,
+            "calldataHandleOccurrencesInCalldata": 2,
+            "transferredHandleInCalldata": false
+          }
+        ],
+        "allEqual": false,
+        "byteWiseChecked": true,
+        "v1Reference": {
+          "allEqual": false,
+          "results": [
+            {
+              "equal": false,
+              "mismatchedBytesOf32": 22
+            },
+            {
+              "equal": false,
+              "mismatchedBytesOf32": 22
+            },
+            {
+              "equal": false,
+              "mismatchedBytesOf32": 22
+            }
+          ]
+        }
+      },
+      "verdict": "resists",
+      "verdictLabel": "NO — 3/3 handle ≠ calldata input (byte-wise)",
+      "caveats": [
+        "Handles are pseudorandom 32-byte values; the trailing …610500 (chain/coprocessor tag) is shared by every handle and carries no outcome bit.",
+        "The input handle appears twice in calldata (as the encAmount word at byte 36 and embedded in the 230-byte inputProof blob, which commits to it); the transferred handle appears 0 times in calldata."
+      ],
+      "evidence": [
+        {
+          "tx": "0x97e04e5fcf783a87e28f01b4b04ffda350b87c9bdd595bb7f0d5af1fd379c76c",
+          "calldataHandle": "0xf1d6471fcb7fc472d22b5db916e969aae0134dabd30000000000000000610500",
+          "transferredHandle": "0x3b54d55909f539bb0ffc2314c8d80e272842cc3d4fff00000000000000610500"
+        },
+        {
+          "tx": "0xbf18036e2ddb7a0e540aca3b8436dfb23be09c89a2e86d273c403807da6ddbf5",
+          "calldataHandle": "0xfcbdaed6a195696b95f64f34c439980056c7e1da4c0000000000000000610500",
+          "transferredHandle": "0x5b28e43a60703931c131c06369f72898b901cc56f1ff00000000000000610500"
+        },
+        {
+          "tx": "0xbe9eb847747dd7fdfcc4f59712fc530dd9543af7015b0a805d7b5244605b7d4f",
+          "calldataHandle": "0x0b19ebbb53096a2d54dc50c53f1819097f0f3cdcfa0000000000000000610500",
+          "transferredHandle": "0x7eb323308f562d60a5a6967da41d547eac3783aedeff00000000000000610500"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "key": "calldata_length",
+      "title": "Calldata length",
+      "hypothesis": "Approved and clamped pay transactions differ in calldata length or input-proof size.",
+      "preRegistered": "All 3 v2 pay txs are 388 bytes: 4 selector + 32 vendor + 32 handle + 32 offset + 32 length + 230 inputProof + 26 zero padding.",
+      "observed": {
+        "selector": "0x76f0b22b",
+        "signature": "pay(address,bytes32,bytes)",
+        "calldataLengthBytes": [
+          388,
+          388,
+          388
+        ],
+        "uniqueCalldataLengths": [
+          388
+        ],
+        "inputProofBytes": [
+          230
+        ],
+        "trailingPaddingBytes": [
+          26
+        ],
+        "v1Reference": {
+          "calldataLengthBytes": [
+            388,
+            388,
+            388
+          ],
+          "inputProofBytes": [
+            230
+          ]
+        }
+      },
+      "verdict": "resists",
+      "verdictLabel": "RESISTS — identical 388 bytes (230-byte proof) for all 3",
+      "caveats": [
+        "The input proof is a fixed-size ZK proof-of-knowledge blob; its content differs per input (as it must) but its length does not."
+      ],
+      "evidence": [
+        {
+          "tx": "0x97e04e5fcf783a87e28f01b4b04ffda350b87c9bdd595bb7f0d5af1fd379c76c",
+          "calldataLength": 388,
+          "inputProofBytes": 230
+        },
+        {
+          "tx": "0xbf18036e2ddb7a0e540aca3b8436dfb23be09c89a2e86d273c403807da6ddbf5",
+          "calldataLength": 388,
+          "inputProofBytes": 230
+        },
+        {
+          "tx": "0xbe9eb847747dd7fdfcc4f59712fc530dd9543af7015b0a805d7b5244605b7d4f",
+          "calldataLength": 388,
+          "inputProofBytes": 230
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "key": "gas_side_channel",
+      "title": "Gas difference side channel (honest report)",
+      "hypothesis": "gasUsed separates an approved pay from a clamped pay.",
+      "preRegistered": "Measured from the receipts, reported whatever it shows — no 'indistinguishable' claim without a larger sample.",
+      "observed": {
+        "v2": {
+          "approved200_coldFirst": 1035117,
+          "approved250_steady": 975492,
+          "clamped100_steady": 975504,
+          "deltaClampedMinusSteadyApproved": 12,
+          "deltaFirstApprovedMinusClamped": 59613,
+          "relativeDeltaSteadyPct": 0.0012,
+          "gasLimitInTx": {
+            "approved200": 1373746,
+            "approved250": 1294997,
+            "clamped100": 1295019
+          }
+        },
+        "v1Reference": {
+          "payApproved200": 1003809,
+          "payApproved250": 986673,
+          "payClamped100": 986733,
+          "deltaClampedMinusSteadyApproved": 60,
+          "deltaFirstApprovedMinusClamped": 17076
+        },
+        "sampleSize": {
+          "approved": 2,
+          "clamped": 1,
+          "note": "approved includes the cold-slot first pay; steady-state N=1 vs N=1"
+        },
+        "hcuNote": "HCU (homomorphic compute units) are metered by the FHEVM host (coprocessor) and are not exposed in BSC transaction receipts or block data; the observable on-chain proxy is gasUsed. Static FHE op profile per function: pay = 5 FHE ops (FHE.sub, FHE.le, FHE.select, FHE.add, FHE.sub) + 1 fromExternal + ACL grants (allowThis x3, allow x5, allowTransient x1); setBudget/topUp = 1 fromExternal + 1 pull + (topUp: 2 FHE.add) + ACL; withdrawRemaining = 1 transfer + 2 ACL; publishAudit = 1 makePubliclyDecryptable. The arithmetic op sequence is IDENTICAL for an approved and a clamped pay() call — no branch is taken on the encrypted comparison result."
+      },
+      "verdict": "partial",
+      "verdictLabel": "PARTIAL LEAK — cold first pay +59,613 gas; steady-state +12 gas (N=3, unproven)",
+      "caveats": [
+        "Gas is public. The first pay costs 1,035,117 vs 975,504 for the clamped pay (+59,613, cold slot) — a watcher can identify the first pay.",
+        "Steady state: approved $250 = 975,492 vs clamped $100 = 975,504 → the clamped pay used +12 gas (+0.0012%; v1: +60). With N=3 we CANNOT claim the outcomes are indistinguishable by gas: a +12-gas pattern, if consistent, is measurable on a single tx. Needs ≥30 pays per class before any indistinguishability claim.",
+        "Client-set gasLimit also differs (1,294,997 vs 1,295,019) and is visible in the tx; the runner uses an estimate + 25% buffer, not a constant.",
+        "HCU (FHE compute) is metered off-chain by the coprocessor and not observable in receipts; gasUsed is the only on-chain proxy."
+      ],
+      "evidence": [
+        {
+          "tx": "0x97e04e5fcf783a87e28f01b4b04ffda350b87c9bdd595bb7f0d5af1fd379c76c",
+          "outcome": "approved",
+          "gasUsed": 1035117
+        },
+        {
+          "tx": "0xbf18036e2ddb7a0e540aca3b8436dfb23be09c89a2e86d273c403807da6ddbf5",
+          "outcome": "approved",
+          "gasUsed": 975492
+        },
+        {
+          "tx": "0xbe9eb847747dd7fdfcc4f59712fc530dd9543af7015b0a805d7b5244605b7d4f",
+          "outcome": "clamped",
+          "gasUsed": 975504
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "key": "allowlist_timing",
+      "title": "Allowlist / timing side channel (honest report)",
+      "hypothesis": "A policy revert leaks what the encrypted clamp hides.",
+      "preRegistered": "When the allowlist is enforced, pay() to a non-allowlisted vendor reverts BEFORE any FHE work — a plaintext policy revert, clearly different from an over-budget clamp (which succeeds).",
+      "observed": {
+        "tx": "0x4667c6c55473dcc6f90a42fbd782da22864b55e3439de8b2a86effc7a4f4ed82",
+        "status": "reverted",
+        "gasUsed": 36320,
+        "logsEmitted": 0,
+        "paymentCountAfter": 3,
+        "revert": "VendorNotAllowed(address)",
+        "revertSelector": "0x2f4ac3f6",
+        "policyAtThatTime": {
+          "isAllowlistEnforced": true,
+          "isVendorAllowed_vendorA": true,
+          "isVendorAllowed_vendorB": false
+        },
+        "contrast": "An over-budget clamped pay succeeds (~975k gas, emits PaymentAttempt + ConfidentialTransfer); an allowlist-blocked pay reverts at 36,320 gas with 0 logs and no payment id.",
+        "provenByUnitTest": "test/AgentCapV2.t.sol::test_allowlist_blocksNonAllowlistedVendor_andAllowsListed (vm.expectRevert(abi.encodeWithSelector(AgentCapV2.VendorNotAllowed.selector, vendorB))) and test_allowlistPolicyRevert_emitsNoPaymentAttempt"
+      },
+      "verdict": "leaks_by_design",
+      "verdictLabel": "LEAKS BY DESIGN — policy revert is plaintext (36,320 gas, 0 logs)",
+      "caveats": [
+        "Allowlist membership is public policy data on purpose (isVendorAllowed mapping). The revert reveals only that the agent tried a vendor that is not on the list — no amount, no balance, no remaining.",
+        "With enforcement off, no such revert exists; the over-budget clamp path never reverts."
+      ],
+      "evidence": [
+        {
+          "tx": "0x4667c6c55473dcc6f90a42fbd782da22864b55e3439de8b2a86effc7a4f4ed82",
+          "gasUsed": 36320,
+          "logs": 0
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "key": "acl_matrix",
+      "title": "ACL decryption matrix",
+      "hypothesis": "Some account other than the owner (or a published snapshot) can decrypt budget / spent / remaining, or the agent can decrypt more than its own ok flags.",
+      "preRegistered": "Owner decrypts budget/spent/remaining/all ok; agent decrypts only its own paymentOkOf; stranger decrypts nothing (NotEntitledError); public decrypt fails before publishAudit and succeeds after it.",
+      "observed": {
+        "v2": {
+          "owner": {
+            "budget": "500000000",
+            "spent": "450000000",
+            "remainingBeforeWithdraw": "50000000",
+            "remainingAfterWithdraw": "0",
+            "paymentOk": [
+              true,
+              true,
+              false
+            ],
+            "lastOk": false
+          },
+          "agent": {
+            "paymentOk": [
+              true,
+              true,
+              false
+            ],
+            "denied": {
+              "budget": "NotEntitledError",
+              "spent": "NotEntitledError",
+              "remaining": "NotEntitledError"
+            }
+          },
+          "stranger": {
+            "address": "0xFDee4798c2391C5b6d32dF2457c607848249Cd6A",
+            "deniedRemainingBefore": "NotEntitledError"
+          },
+          "publicDecrypt": {
+            "preAudit": "DecryptionFailedError",
+            "preWithdrawRemaining": "DecryptionFailedError",
+            "afterPublishAudit": {
+              "value": "0",
+              "by": "fresh random address (anyone)"
+            }
+          }
+        },
+        "v1Reference": {
+          "owner": {
+            "budget": "500000000",
+            "spent": "450000000",
+            "remaining": "50000000",
+            "paymentOk": [
+              true,
+              true,
+              false
+            ]
+          },
+          "agent": {
+            "paymentOk": [
+              true,
+              true,
+              false
+            ],
+            "deniedRemaining": "NotEntitledError"
+          },
+          "stranger": {
+            "deniedRemaining": "NotEntitledError"
+          },
+          "publicDecrypt": {
+            "preAudit": "DecryptionFailedError",
+            "afterPublishAudit": "50000000"
+          }
+        }
+      },
+      "verdict": "resists",
+      "verdictLabel": "MATRIX HOLDS — owner only; agent sees ok flags only; stranger denied",
+      "caveats": [
+        "publishAudit (FHE.makePubliclyDecryptable) is irreversible — FHEVM ACL grants cannot be revoked (there is no FHE.revoke); the owner keeps decrypt rights on every handle granted to the owner.",
+        "ERC-7984 grants the recipient (vendor) decrypt rights over the transferred handle of its own payment → a vendor learns 1 bit: zero or not. Vendor keys were discarded in the rehearsal; recorded as handle only."
+      ],
+      "evidence": [
+        {
+          "key": "decrypts",
+          "v2Handles": {
+            "remainingBeforeWithdraw": "0xc8f6b138d21788c3a745d078ea85aa3a5f37f529e9ff00000000000000610500",
+            "remainingAfterWithdraw": "0xeb179282e18f49c8717828f716c08800a45d679509ff00000000000000610500"
+          },
+          "paymentMeta": {
+            "1": {
+              "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+              "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+              "okHandle": "0xafa467ce17750bd28a7fffbd3961eab792be953a22ff00000000000000610000"
+            },
+            "2": {
+              "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+              "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+              "okHandle": "0x10523b6f998879d7acbac600035e439b88d2276aeeff00000000000000610000"
+            },
+            "3": {
+              "agent": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+              "vendor": "0xdA1C373776C2Ce9963A0aA22aDa4f597da486E8a",
+              "okHandle": "0x3bf1affce4d4f99ebe7cb650fd1902358874ebbb38ff00000000000000610000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "key": "operator_revoke",
+      "title": "Operator revoke",
+      "hypothesis": "The owner's cUSDCMock operator approval to AgentCap v2 (and v1) is still live after the rehearsal, letting the contract pull the owner's tokens.",
+      "preRegistered": "isOperator(owner, AgentCapV2) == false and isOperator(owner, v1) == false on chain after setOperator(contract, 0).",
+      "observed": {
+        "evidenceRevokeCheck": {
+          "before": {
+            "v2": true,
+            "v1": true
+          },
+          "after": {
+            "v2": false,
+            "v1": false
+          }
+        },
+        "liveRecheck": {
+          "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+          "owner": "0x533C87207f83926afe136eE3464C2a63f87d14DC",
+          "ownerToV2": false,
+          "ownerToV1": false
+        },
+        "postWithdrawPaySimulation": {
+          "errorName": "AgentNotActive",
+          "from": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+          "note": "after withdraw + publishAudit + revoke, pay() reverts AgentNotActive in eth_call simulation"
+        },
+        "scope": "Token-layer operator approval (cUSDCMock.setOperator) — the right of the named contract to pull the owner's cUSDCMock via confidentialTransferFrom (setBudget/topUp). It is NOT decryption rights: FHEVM ACL grants cannot be revoked (no FHE.revoke), so the owner's decrypt rights on budget/spent/remaining/ok handles and the published remaining snapshot remain, as designed. Already-locked budgets still settle through pay/withdrawRemaining because the contract moves its own balance with confidentialTransfer (no operator needed)."
+      },
+      "verdict": "resists",
+      "verdictLabel": "REVOKED — isOperator(owner, V2)=false, isOperator(owner, v1)=false (live)",
+      "caveats": [
+        "setOperator(0) removes only the TOKEN-layer pull right (confidentialTransferFrom used by setBudget/topUp). It is NOT decryption rights (ACL grants cannot be revoked) and does not block pay/withdrawRemaining of funds already locked in the contract, which use the contract's own balance."
+      ],
+      "evidence": [
+        {
+          "v2RevokeTx": "0x890b88407f4de36a84cc4fef8a4b81f61dc3e0f3ee31b80aaa80d1958ff8de78",
+          "v1RevokeTx": "0xe663672e7adf65200ecc2074c74594ba99e6bdc9e1c1989cac0b72be1f17ab84",
+          "liveBlock": 151673335
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 7,
+    "verdictCounts": {
+      "resists": 5,
+      "partial": 1,
+      "leaks_by_design": 1
+    },
+    "headline": "5 resist · 1 partial (gas: cold first pay +59,613; steady-state +12, N=3) · 1 leaks by design (plaintext allowlist revert)",
+    "honestLimitations": [
+      "Gas: cold-slot first pay is distinguishable (+59,613 gas); steady-state clamped vs approved differs by +12 gas in v2 (+60 in v1) — N=3 is too small to claim indistinguishability.",
+      "Allowlist policy revert is plaintext and visible (by design) — it reveals a non-allowlisted pay attempt, no amount/balance.",
+      "First pay emits one extra cold-path FHEVM log (30 vs 29 logs).",
+      "Vendor can decrypt its own transferred handle (0 vs non-zero) — 1 bit to the payee.",
+      "setOperator(0) revokes only the token pull right; ACL decrypt rights are permanent and already-locked funds can still be paid/withdrawn by the contract."
+    ]
+  },
+  "liveRecheck": {
+    "checkedAt": "2026-12-31T11:01:34.119Z",
+    "blockNumber": 151673335,
+    "v2CodePresent": true,
+    "v2CodeBytes": 8876,
+    "owner": "0x533c87207f83926afe136ee3464c2a63f87d14dc",
+    "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+    "paymentCount": 3,
+    "agent": {
+      "address": "0x39918bd14eCCC13ABcfEbbfc43BC67f2b2fd5c6c",
+      "statusCode": 2,
+      "isActive": false,
+      "isFunded": true,
+      "isAudited": true,
+      "epoch": 1,
+      "allowlistEnforced": true,
+      "vendorAAllowed": true,
+      "vendorBAllowed": false,
+      "statusName": "Withdrawn"
+    },
+    "statusNames": [
+      "Unfunded",
+      "Active",
+      "Withdrawn"
+    ],
+    "isOperator": {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "owner": "0x533C87207f83926afe136eE3464C2a63f87d14DC",
+      "ownerToV2": false,
+      "ownerToV1": false
+    },
+    "deployTx": {
+      "hash": "0x4d11c2ea489d536f3a194b9e5a0a3106a1a4a7ac80e1d24c522fea7d4b19021e",
+      "blockNumber": 151670271,
+      "gasUsed": 2076723,
+      "status": "success",
+      "contractAddress": "0xb8ba6a570c27ff5282b9298b2b5cc8b6e4a4ec13"
+    }
+  }
+}
