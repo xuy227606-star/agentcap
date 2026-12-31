@@ -3,6 +3,7 @@
 **BNB Chain Privacy Hackathon · Zama — Confidential Onchain Finance track**
 BNB Smart Chain testnet (chain id 97) · Zama FHEVM 0.14.9 · ERC-7984 `cUSDCMock` · Foundry
 Public repo: <https://github.com/xuy227606-star/agentcap>
+Simulation preview (GitHub Pages, **local simulation — not connected to a deployed contract**): <https://xuy227606-star.github.io/agentcap/>
 Status: **MVP — local Foundry tests 8/8 PASS (re-verified 2026-12-31) · NOT yet deployed to BSC testnet · no live on-chain demo · not yet submitted.** Deadline: 2027-01-16 07:59 CST (2027-01-15 23:59 UTC).
 
 | Deliverable | Status |
