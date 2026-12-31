@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>AgentCap — Encrypted spend caps for AI agents · Zama FHEVM × BNB Chain</title>
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🛡</div>
+      <div>
+        <h1>AgentCap</h1>
+        <p class="sub">Encrypted spend caps for AI agents · Zama FHEVM × BNB Smart Chain testnet (chain 97)</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="badge-sim" id="modeBadge"><span class="dot" aria-hidden="true"></span>Local Simulation · Testnet Deployment Pending</span>
+      <button class="btn ghost small" id="btnReset" type="button">Reset simulation</button>
+    </div>
+  </header>
+
+  <p class="hook">
+    <strong>“An AI agent can pay vendors without anyone seeing its budget — the contract still stops it overspending.”</strong><br />
+    Design tradeoff: the cap is enforced on ciphertext — the contract blocks an overspend without ever knowing the budget, and only the owner can decrypt what is left.
+  </p>
+
+  <!-- 30-second judge path -->
+  <section class="path" aria-labelledby="pathTitle">
+    <div class="path-head">
+      <span class="path-title" id="pathTitle">30-second judge path</span>
+      <span class="path-hint">Click the steps in order (or use the buttons in each panel). Steps turn green as they complete.</span>
+    </div>
+    <ol class="steps" id="judgePath">
+      <li><button class="step" id="step1" data-step="1" type="button"><span class="num">1</span><span>Set $500 Encrypted Budget</span></button></li>
+      <li><button class="step" id="step2" data-step="2" type="button"><span class="num">2</span><span>Pay $200</span></button></li>
+      <li><button class="step" id="step3" data-step="3" type="button"><span class="num">3</span><span>Pay $250</span></button></li>
+      <li><button class="step" id="step4" data-step="4" type="button"><span class="num">4</span><span>Pay $100 (Clamped to $0)</span></button></li>
+      <li><button class="step" id="step5" data-step="5" type="button"><span class="num">5</span><span>Owner Decrypt Remaining = $50</span></button></li>
+      <li><button class="step" id="step6" data-step="6" type="button"><span class="num">6</span><span>Watcher sees only handles</span></button></li>
+    </ol>
+  </section>
+
+  <main class="grid">
+
+    <!-- ================= OWNER PANEL ================= -->
+    <section class="panel owner" id="panelOwner" aria-labelledby="ownerTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="ownerTitle">Owner</h2>
+          <div class="role">Locks the encrypted budget · the only account that can decrypt it</div>
+        </div>
+        <span class="addr-chip" id="ownerAddr">0x7e7e5a…9e8f7a</span>
+      </div>
+
+      <div class="state-box">
+        <div class="lock-line">
+          <span class="kv"><span class="k">On-chain encrypted state (handles)</span></span>
+          <span class="pill accent" id="ownerLockPill">not set</span>
+        </div>
+        <div class="kv"><span class="k">budgetOf(agent) · euint64</span><span class="handle zero" id="hBudget">—</span></div>
+        <div class="kv"><span class="k">spentOf(agent) · euint64</span><span class="handle zero" id="hSpent">—</span></div>
+        <div class="kv"><span class="k">remainingOf(agent) · euint64</span><span class="handle zero" id="hRemaining">—</span></div>
+      </div>
+
+      <div class="state-box" id="ownerVault">
+        <div class="lock-line">
+          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Owner-decrypted view</span>
+          <span class="pill warn" id="ownerRevealPill">🔒 encrypted · owner only</span>
+        </div>
+        <div class="plain-grid">
+          <div class="plain" id="plainBudgetBox"><div class="k">Budget</div><div class="v enc" id="plainBudget">🔒</div></div>
+          <div class="plain" id="plainSpentBox"><div class="k">Spent</div><div class="v enc" id="plainSpent">🔒</div></div>
+          <div class="plain remaining" id="plainRemainingBox"><div class="k">Remaining</div><div class="v enc" id="plainRemaining">🔒</div></div>
+        </div>
+        <p class="hint" id="ownerNote">User-decrypt is off-chain (EIP-712 signed through the Zama relayer): no transaction, nothing published on-chain.</p>
+      </div>
+
+      <div class="btn-col">
+        <button class="btn primary" id="btnSetBudget" type="button">
+          <span>Set $500 Encrypted Budget<span class="sub">owner → AgentCap · cUSDCMock.confidentialTransferFrom</span></span><span class="arrow">→</span>
+        </button>
+        <button class="btn" id="btnDecrypt" type="button" disabled>
+          <span>Decrypt Remaining (owner)<span class="sub">user-decrypt of budget / spent / remaining handles</span></span><span class="arrow">→</span>
+        </button>
+        <button class="btn warn-outline" id="btnPublishAudit" type="button" disabled>
+          <span>Publish Audit (irreversible)<span class="sub">FHE.makePubliclyDecryptable(remaining)</span></span><span class="arrow">→</span>
+        </button>
+      </div>
+
+      <div class="attempt" id="auditCard" style="display:none">
+        <div class="row">
+          <strong>Public audit snapshot</strong>
+          <span class="pill ok" id="auditPill">public</span>
+        </div>
+        <div class="kv"><span class="k">published remaining handle</span><span class="handle" id="auditHandle">—</span></div>
+        <div class="hint">Anyone can now decrypt this snapshot: <strong id="auditValue">—</strong>. FHEVM ACL grants cannot be revoked, so this publication is permanent. Later payments create a new private remaining handle until the owner publishes again.</div>
+      </div>
+    </section>
+
+    <!-- ================= AGENT PANEL ================= -->
+    <section class="panel agent" id="panelAgent" aria-labelledby="agentTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="agentTitle">Agent</h2>
+          <div class="role">AI agent hot key · spends from its encrypted budget</div>
+        </div>
+        <span class="addr-chip" id="agentAddr">0x4c0d3a…c3b2a190</span>
+      </div>
+
+      <p class="hint">The agent <strong>cannot decrypt</strong> its budget, spent, or remaining. It only submits encrypted amounts and can decrypt <code>paymentOkOf(id)</code> for its own attempts.</p>
+
+      <div class="btn-col">
+        <button class="btn teal" id="btnPay200" type="button" disabled>
+          <span>Pay $200<span class="sub">→ Vendor A · 0xa1b2…56a1</span></span><span class="arrow">→</span>
+        </button>
+        <button class="btn teal" id="btnPay250" type="button" disabled>
+          <span>Pay $250<span class="sub">→ Vendor B · 0xb2c3…78b2</span></span><span class="arrow">→</span>
+        </button>
+        <button class="btn teal" id="btnPay100" type="button" disabled>
+          <span>Pay $100 (Clamped to $0)<span class="sub">→ Vendor C · 0xc3d4…90c3</span></span><span class="arrow">→</span>
+        </button>
+      </div>
+
+      <div class="state-box">
+        <div class="lock-line">
+          <span class="k" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:700;">Agent view of last attempt</span>
+          <span class="pill" id="agentLastPill">no attempts</span>
+        </div>
+        <p class="hint" id="agentLastEmpty">No payment attempts yet.</p>
+        <div class="attempt" id="agentLastCard" style="display:none">
+          <div class="row"><strong id="agentLastTitle">Attempt</strong><span class="pill" id="agentLastStatus">—</span></div>
+          <div class="row"><span class="vendor" id="agentLastVendor">—</span><span id="agentLastAmounts">—</span></div>
+          <div class="kv"><span class="k">paymentOkOf(id) · ebool (decryptable by agent &amp; owner)</span><span class="handle" id="agentLastOkHandle">—</span></div>
+        </div>
+      </div>
+
+      <div class="kv"><span class="k">Own attempts — agent-decrypted ok flags</span></div>
+      <div class="attempt-list" id="agentAttempts"><p class="hint">No payment attempts yet.</p></div>
+
+      <p class="hint" id="agentHint">Waiting for the owner to set the encrypted budget (step 1).</p>
+    </section>
+
+    <!-- ================= CHAIN WATCHER PANEL ================= -->
+    <section class="panel watcher" id="panelWatcher" aria-labelledby="watcherTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="watcherTitle">Chain Watcher</h2>
+          <div class="role">Public observer · sees every transaction and event</div>
+        </div>
+        <span class="addr-chip" id="watcherAddr">0x9f3e4c…7b0d1a2c</span>
+      </div>
+
+      <div class="feed" id="watchFeed" aria-live="polite">
+        <div class="feed-empty">No transactions yet. Raw calldata and events appear here — with only 32-byte handles, never amounts.</div>
+      </div>
+
+      <button class="btn ghost small" id="btnWatcherDecrypt" type="button" disabled>Try to decrypt remaining as watcher</button>
+      <div class="acl-result" id="aclResult">Watcher has no FHEVM ACL permission on any AgentCap handle.</div>
+
+      <div class="watcher-foot">
+        <b>Watcher learns:</b> which function was called, the agent address, the vendor address, and opaque 32-byte handles.<br />
+        <b>Never:</b> the budget, any amount, whether a payment was approved, spent, or remaining.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= TESTNET WIRING ================= -->
+  <section class="wiring" id="wiring">
+    <h2>Testnet wiring (pending deployment)</h2>
+    <p class="hint">The three panels above run in <strong>local simulation</strong>. The real Zama FHEVM Relayer SDK module is kept separate in <code>web/fhevm.js</code> with the verified BSC testnet config; testnet deployment (step D5) has not happened yet.</p>
+    <div class="table-wrap">
+      <table class="wiring-table">
+        <thead><tr><th>Item</th><th>Value (verified 2026-12-28)</th></tr></thead>
+        <tbody>
+          <tr><td>Network</td><td>BNB Smart Chain testnet · chain id <code>97</code> (0x61)</td></tr>
+          <tr><td>AgentCap contract</td><td><code>— pending deploy (script/Deploy.s.sol)</code></td></tr>
+          <tr><td>cUSDCMock (ERC-7984)</td><td><code>0xbD875FBC6048461f703691793049Da082CeF9e78</code></td></tr>
+          <tr><td>USDCMock (underlying)</td><td><code>0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC</code></td></tr>
+          <tr><td>Wrappers registry</td><td><code>0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43</code></td></tr>
+          <tr><td>Zama relayer</td><td><code>https://relayer.testnet.zama.org</code></td></tr>
+          <tr><td>SDK module</td><td><code>web/fhevm.js</code> (stub · not connected)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn ghost small" id="btnCheckWiring" type="button">Check testnet wiring stub</button>
+      <span class="pill warn" id="wiringPill">Local Simulation · Testnet Deployment Pending</span>
+    </div>
+    <pre class="wiring-log" id="wiringLog"></pre>
+  </section>
+
+  <footer class="foot">
+    AgentCap v2.1 local MVP · testnet-only · unaudited · zero real money. Demo amounts are raw <code>euint64</code> units ($500 etc.); cUSDCMock on testnet uses 6 decimals.
+    Interactive demo runs <strong>local simulation</strong> in your browser (no wallet, no network); contract logic is verified by <code>forge test -vv</code> (8/8 passing).
+  </footer>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./fhevm.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
