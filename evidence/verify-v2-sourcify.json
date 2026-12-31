@@ -1,0 +1,67 @@
+{
+  "project": "AgentCapV2 — source verification receipt (Sourcify exact_match + BscScan Testnet Exact Match)",
+  "contract": "0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+  "chainId": "97",
+  "network": "BSC testnet",
+  "verifiedAt": "2026-12-31T10:38:46Z",
+  "sourcify": {
+    "matchId": "64547024",
+    "match": "exact_match",
+    "creationMatch": "exact_match",
+    "runtimeMatch": "exact_match",
+    "lookup": "https://sourcify.dev/#/lookup/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+    "repo": "https://repo.sourcify.dev/contracts/full_match/97/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13/",
+    "api": "https://sourcify.dev/server/v2/contract/97/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13",
+    "howVerified": "forge verify-contract 0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13 src/AgentCapV2.sol:AgentCapV2 --chain 97 --verifier sourcify --constructor-args 0x000000000000000000000000bd875fbc6048461f703691793049da082cef9e78000000000000000000000000533c87207f83926afe136ee3464c2a63f87d14dc",
+    "verifyJobId": "95b5d70f-bb7f-46e5-863f-149d05eb6bd9",
+    "publishedSourceFiles": [
+      "src/AgentCapV2.sol",
+      "dependencies/@fhevm-solidity-0.14.9/lib/FHE.sol",
+      "dependencies/@fhevm-solidity-0.14.9/config/ZamaConfig.sol",
+      "src/interfaces/IConfidentialERC20.sol",
+      "dependencies/@fhevm-solidity-0.14.9/lib/Impl.sol",
+      "dependencies/@fhevm-solidity-0.14.9/lib/cryptography/FhevmECDSA.sol",
+      "dependencies/@fhevm-solidity-0.14.9/lib/FheType.sol",
+      "dependencies/encrypted-types/EncryptedTypes.sol"
+    ],
+    "compilation": {
+      "language": "Solidity",
+      "compiler": "solc",
+      "compilerVersion": "0.8.24+commit.e11b9ed9",
+      "name": "AgentCapV2",
+      "fullyQualifiedName": "src/AgentCapV2.sol:AgentCapV2",
+      "optimizer": {
+        "runs": 200,
+        "enabled": true
+      },
+      "evmVersion": "cancun",
+      "viaIR": false
+    },
+    "deployment": {
+      "transactionHash": "0x4d11c2ea489d536f3a194b9e5a0a3106a1a4a7ac80e1d24c522fea7d4b19021e",
+      "blockNumber": "151670271",
+      "transactionIndex": "1",
+      "deployer": "0x533C87207f83926afe136eE3464C2a63f87d14DC"
+    },
+    "runtimeBytecodeKeccak256": "0xe8dbf34e951134fd377549f562d51672e33b097eba16ee77fb37963b856e1d05"
+  },
+  "bscscanTestnet": {
+    "url": "https://testnet.bscscan.com/address/0xB8BA6a570c27Ff5282b9298b2B5cc8B6e4a4EC13#code",
+    "status": "Source Code Verified · Exact Match",
+    "contractName": "AgentCapV2",
+    "compilerVersion": "v0.8.24+commit.e11b9ed9",
+    "optimizationEnabled": "Yes with 200 runs",
+    "evmVersion": "cancun",
+    "licenseField": "-NA- (BscScan cosmetic quirk; source header is // SPDX-License-Identifier: MIT)",
+    "constructorArgsDecoded": {
+      "token_": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "owner_": "0x533C87207f83926afe136eE3464C2a63f87d14DC"
+    },
+    "syncedFromSourcify": true,
+    "screenshots": [
+      "evidence/verify-v2-bscscan-exact-match.png",
+      "evidence/verify-v2-bscscan-source.png"
+    ],
+    "checkedAt": "2026-12-31T10:40:00Z"
+  }
+}
